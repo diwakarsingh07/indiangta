@@ -51,7 +51,16 @@ adb install -r build/gully-debug.apk
 The script validates data first, then exports the `Android` preset (arm64,
 minSdk 26, targetSdk 34). It needs JDK 17, the Android SDK with platform 34 +
 build-tools, `ANDROID_HOME`, and Godot 4.4 export templates on that machine.
-M0 builds are unsigned debug APKs; release signing is an M4 task.
+M0 builds are debug APKs signed with a throwaway debug key; release signing is
+an M4 task.
+
+### Building the APK on GitHub (no local toolchain)
+
+`.github/workflows/build-apk.yml` does the whole build in CI. Push to `main` (or
+run **Actions → Build Android APK → Run workflow**), wait for the green check,
+then download **`gully-debug-apk`** from the run's *Artifacts* section and
+install it with `adb install -r gully-debug.apk`. No secrets or keystores need
+to be configured.
 
 ## Characters
 

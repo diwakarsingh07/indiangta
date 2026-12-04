@@ -17,13 +17,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are
 - M0 gate scene: generated 150 m test street, stylized sun/sky/fog/grade, free-look camera, on-device perf HUD.
 - **Ranveer and Kritika** as data-driven placeholder characters (`data/characters/`), with a parametric body rig so silhouette comes from hip/waist/chest/thigh widths. Debug switcher swaps the active character (keys 1/2/Tab, or tap a name on a phone). Cast and relationship notes: `docs/notes/characters.md`.
 - Android export preset + `tools/build_android.sh` (one command, needs the team's SDK/JDK).
+- `.github/workflows/build-apk.yml` — GitHub Actions builds a signed **debug APK**
+  on every push to `main` and on manual dispatch, and uploads it as the
+  `gully-debug-apk` artifact. It installs Godot 4.4 + export templates, JDK 17,
+  Android build-tools 34, and generates a throwaway debug keystore, so no repo
+  secrets are required.
 
 ### Verified
 - Godot 4.4 installed in the cloud workspace and the project **imports and runs**
   headless: 300 frames, 190 nodes, zero script errors. Data validator passes.
 
 ### Known gaps
-- No APK: this container has no JDK, no Android SDK and no root to install them,
-  and no display/driver, so nothing can be rendered or installed. The phone gate
-  must happen on a team machine.
+- No APK from this workspace: the cloud container has no JDK, no Android SDK and
+  no root to install them, and no display/driver, so nothing can be rendered or
+  installed here. The APK is produced by the GitHub Actions workflow instead; the
+  phone gate (install + fps) still has to happen on a real device.
 - No vehicles, pedestrians, missions runtime, phone UI or save yet — those are M1.
