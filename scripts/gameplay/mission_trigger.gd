@@ -5,6 +5,7 @@ extends Area3D
 
 @export var objective_text := "Objective reached."
 @export var one_shot := true
+@export var reward := 0
 
 var _fired := false
 
@@ -20,6 +21,10 @@ func _on_body_entered(body: Node) -> void:
 	var hud := _find_hud()
 	if hud and hud.has_method("set_mission"):
 		hud.set_mission(objective_text)
+	if reward > 0:
+		Game.money += reward
+		Game.mission_state = "complete"
+		Game.mission_reward = reward
 	if one_shot:
 		set_deferred("monitoring", false)
 

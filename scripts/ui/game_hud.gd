@@ -19,6 +19,8 @@ var _jump_btn: Button
 var _mission_label: Label
 var _phone_open := false
 var _phone_ui: Control
+var _money_label: Label
+var _wanted_label: Label
 
 func _ready() -> void:
 	layer = 50
@@ -28,6 +30,7 @@ func _ready() -> void:
 	_build_phone_ui()
 	_build_actions()
 	_build_joystick()
+	_build_stats()
 	_build_mission()
 
 func _build_health() -> void:
@@ -192,6 +195,14 @@ func _process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player and "health" in player:
 		set_health(player.health)
+	# Sync money + wanted stars.
+	if _money_label:
+		_money_label.text = "₹%d" % Game.money
+	if _wanted_label:
+		var stars := ""
+		for i in Game.wanted_level:
+			stars += "★"
+		_wanted_label.text = stars
 	if _phone_ui:
 		var now_open := _phone_ui.visible
 		if now_open != _phone_open:
@@ -207,6 +218,31 @@ func _build_joystick() -> void:
 	joy.offset_right = 184
 	joy.offset_bottom = -24
 	add_child(joy)
+
+func _build_stats() -> void:
+	_money_label = Label.new()
+	_money_label.text = "₹0"
+	_money_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_money_label.offset_left = -160
+	_money_label.offset_top = 8
+	_money_label.offset_right = -90
+	_money_label.offset_bottom = 36
+	_money_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_money_label.add_theme_font_size_override("font_size", 14)
+	_money_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	add_child(_money_label)
+
+	_wanted_label = Label.new()
+	_wanted_label.text = ""
+	_wanted_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_wanted_label.offset_left = -80
+	_wanted_label.offset_top = 8
+	_wanted_label.offset_right = -8
+	_wanted_label.offset_bottom = 36
+	_wanted_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_wanted_label.add_theme_font_size_override("font_size", 14)
+	_wanted_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3))
+	add_child(_wanted_label)
 
 func set_mission(text: String) -> void:
 	mission_text = text

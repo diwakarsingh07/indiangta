@@ -289,8 +289,34 @@ func _fill_settings(vbox: VBoxContainer) -> void:
 		row.add_child(v)
 		vbox.add_child(row)
 		vbox.add_child(HSeparator.new())
+	# Save slots
+	var save_header := Label.new()
+	save_header.text = "SAVE SLOTS"
+	save_header.add_theme_font_size_override("font_size", 12)
+	save_header.add_theme_color_override("font_color", Color(0.95, 0.93, 0.86))
+	vbox.add_child(save_header)
+	for slot in range(1, 4):
+		var row := HBoxContainer.new()
+		var lbl := Label.new()
+		lbl.text = "Slot %d" % slot
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.add_theme_font_size_override("font_size", 12)
+		row.add_child(lbl)
+		var save_btn := Button.new()
+		save_btn.text = "Save"
+		save_btn.custom_minimum_size = Vector2(60, 28)
+		var s := slot
+		save_btn.pressed.connect(func(): SaveSystem.save(s))
+		row.add_child(save_btn)
+		var load_btn := Button.new()
+		load_btn.text = "Load"
+		load_btn.custom_minimum_size = Vector2(60, 28)
+		load_btn.pressed.connect(func(): SaveSystem.load_slot(s))
+		row.add_child(load_btn)
+		vbox.add_child(row)
+
 	var hint := Label.new()
-	hint.text = "Settings persist in M4 (save system)."
+	hint.text = "Settings persist via save slots. Autosave on safehouse entry."
 	hint.add_theme_font_size_override("font_size", 10)
 	hint.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6))
 	vbox.add_child(hint)

@@ -19,6 +19,40 @@ var _camera: Camera3D
 var _rigs: Array[CharacterRig] = []
 
 
+var _e_was_pressed := false
+
+func _process(_delta: float) -> void:
+	var e_pressed := Input.is_physical_key_pressed(KEY_E)
+	if e_pressed and not _e_was_pressed:
+		_try_enter_exit_car()
+	_e_was_pressed = e_pressed
+
+func _try_enter_exit_car() -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	if player == null:
+		return
+	# Find car
+	var car := find_child("Car", true, false)
+	if car == null:
+		return
+	if car.has_method("is_occupied") and car.is_occupied():
+		# Exit car
+		car.exit()
+		player.visible = true
+		player.set_physics_process(true)
+		player.global_position = car.global_position + Vector3(2.5, 0, 0)
+		var cam := player.find_child("Camera3D", true, false)
+		if cam:
+			cam.current = true
+	else:
+		# Enter if near
+		if player.global_position.distance_to(car.global_position) < 3.5:
+			car.enter()
+			player.visible = false
+			player.set_physics_process(false)
+			# Stealing a car raises wanted heat.
+			Game.heat = clampf(Game.heat + 30.0, 0.0, 100.0)
+
 func _ready() -> void:
 	_rng.seed = SEED
 	_build_lighting()
@@ -211,7 +245,8 @@ func _build_ui() -> void:
 	# M1 vertical slice mission trigger — near the stall (orange roof).
 	var trigger := preload("res://scripts/gameplay/mission_trigger.gd").new()
 	trigger.name = "MissionTrigger"
-	trigger.objective_text = "Mission complete — you reached the stall."
+	trigger.objective_text = "Mission complete — reached the stall. +₹2000"
+	trigger.reward = 2000
 	trigger.position = Vector3(ROAD_HALF_WIDTH + 1.4, 1.0, 12.0)
 	var shape := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
@@ -226,6 +261,40 @@ func _build_ui() -> void:
 	hazard.damage_per_second = 15.0
 	hazard.position = Vector3(ROAD_HALF_WIDTH + 1.4, 0.0, 8.0)
 	add_child(hazard)
+
+	# M1 car: parked near the player start for enter/exit testing.
+	var car := preload("res://scripts/gameplay/car.gd").new()
+	car.name = "Car"
+	car.position = Vector3(-ROAD_HALF_WIDTH - 4.0, 0.0, 0.0)
+	add_child(car)
+
+	# Safehouse / hideout: clears wanted heat on entry + autosave.
+	var safe := Area3D.new()
+	safe.name = "Safehouse"
+	var scol := CollisionShape3D.new()
+	var sshape := BoxShape3D.new()
+	sshape.size = Vector3(6.0, 4.0, 6.0)
+	scol.shape = sshape
+	scol.position = Vector3(0, 2.0, 0)
+	safe.add_child(scol)
+	safe.position = Vector3(-ROAD_HALF_WIDTH - 8.0, 0.0, -6.0)
+	safe.body_entered.connect(func(b):
+		if b.is_in_group("player"):
+			Game.heat = 0.0
+			Game.wanted_level = 0
+			SaveSystem.autosave()
+	)
+	var smesh := MeshInstance3D.new()
+	var sbox := BoxMesh.new()
+	sbox.size = Vector3(6.0, 3.0, 6.0)
+	smesh.mesh = sbox
+	smesh.position = Vector3(0, 1.5, 0)
+	var smat := StandardMaterial3D.new()
+	smat.albedo_color = Color(0.2, 0.7, 0.3, 0.5)
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smesh.material_override = smat
+	safe.add_child(smesh)
+	add_child(safe)
 
 	if _player == null:
 		return

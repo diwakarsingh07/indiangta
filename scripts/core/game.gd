@@ -13,6 +13,27 @@ var show_perf := true
 ## controller so touch movement works without coupling UI to gameplay.
 var joystick_dir := Vector2.ZERO
 
+## M1 economy / wanted / mission state.
+var money := 0
+var wanted_level := 0  # 0..5
+var heat := 0.0        # decays over time; thresholds raise wanted_level
+var mission_state := "idle"  # idle | active | complete
+var mission_id := ""
+var mission_reward := 0
+
+
+func _process(delta: float) -> void:
+	# Heat decay: wanted level drops over time when not in a chase.
+	if heat > 0.0:
+		heat = maxf(heat - delta * 4.0, 0.0)
+		var new_level := 0
+		if heat >= 80.0: new_level = 5
+		elif heat >= 60.0: new_level = 4
+		elif heat >= 40.0: new_level = 3
+		elif heat >= 20.0: new_level = 2
+		elif heat > 0.0: new_level = 1
+		if new_level != wanted_level:
+			wanted_level = new_level
 
 func _ready() -> void:
 	show_perf = OS.is_debug_build() or OS.has_feature("mobile")
