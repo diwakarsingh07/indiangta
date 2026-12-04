@@ -49,8 +49,10 @@ adb install -r build/gully-debug.apk
 ```
 
 The script validates data first, then exports the `Android` preset (arm64,
-minSdk 26, targetSdk 34). It needs JDK 17, the Android SDK with platform 34 +
-build-tools, `ANDROID_HOME`, and Godot 4.4 export templates on that machine.
+targetSdk 34, minSdk 24 from the prebuilt template). It needs JDK 17, the
+Android SDK with platform 34 + build-tools, `ANDROID_HOME`, and Godot 4.4
+export templates on that machine. (minSdk is raised to 26 in M4 with a Gradle
+build; debug builds use the template default.)
 M0 builds are debug APKs signed with a throwaway debug key; release signing is
 an M4 task.
 
