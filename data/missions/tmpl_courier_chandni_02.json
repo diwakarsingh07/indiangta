@@ -1,0 +1,40 @@
+{
+  "id": "tmpl_courier_chandni_02",
+  "title": "Two Bags, One Bike",
+  "giver_contact": "bablu_bhai",
+  "district": "chandni_chowk",
+  "is_story": false,
+  "template": "courier",
+  "trigger": { "type": "radius", "position": [380, -420], "radius_m": 12 },
+  "spawn_table": [
+    { "ref": "bag_a", "kind": "prop", "asset": "parcel_box", "at": [380, 0.2, -420], "count": 1, "tag": "pickup" },
+    { "ref": "drop_kb", "kind": "waypoint", "asset": "", "at": [-320, 0.2, -260], "count": 1, "tag": "drop" }
+  ],
+  "steps": [
+    {
+      "id": "pickup",
+      "type": "goto",
+      "target_ref": "bag_a",
+      "params": { "marker_radius_m": 2.0 },
+      "on_complete": null,
+      "on_fail": "@fail",
+      "dialogue": []
+    },
+    {
+      "id": "drop",
+      "type": "deliver",
+      "target_ref": "drop_kb",
+      "params": { "drop_id": "drop_kb", "marker_radius_m": 3.0, "requires_vehicle": true },
+      "on_complete": null,
+      "on_fail": "@fail",
+      "dialogue": []
+    }
+  ],
+  "fail_conditions": [
+    { "type": "player_death" },
+    { "type": "time_limit", "seconds": 240 }
+  ],
+  "reward_cash": 650,
+  "reward_unlock": null,
+  "notes": "Reference configuration of the courier template (12 total). Only the trigger, coordinates, time limit and cash change between these."
+}

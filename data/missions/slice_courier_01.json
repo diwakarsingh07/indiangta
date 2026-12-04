@@ -1,0 +1,58 @@
+{
+  "id": "slice_courier_01",
+  "title": "First Run",
+  "giver_contact": "bablu_bhai",
+  "district": "chandni_chowk",
+  "is_story": true,
+  "act": 1,
+  "template": null,
+  "trigger": { "type": "radius", "position": [420, -300], "radius_m": 14 },
+  "spawn_table": [
+    { "ref": "parcel", "kind": "prop", "asset": "parcel_box", "at": [420, 0.2, -300], "count": 1, "tag": "pickup" },
+    { "ref": "drop_paharganj", "kind": "waypoint", "asset": "", "at": [-330, 0.2, -180], "count": 1, "tag": "drop" }
+  ],
+  "steps": [
+    {
+      "id": "collect",
+      "type": "goto",
+      "target_ref": "parcel",
+      "params": { "marker_radius_m": 2.0 },
+      "on_complete": null,
+      "on_fail": "@fail",
+      "dialogue": [
+        { "speaker": "bablu_bhai", "text": "Two minutes, Ranveer. The parcel does not wait for you." }
+      ]
+    },
+    {
+      "id": "run",
+      "type": "deliver",
+      "target_ref": "drop_paharganj",
+      "params": { "drop_id": "drop_paharganj", "marker_radius_m": 3.0, "requires_vehicle": false },
+      "on_complete": null,
+      "on_fail": "@fail",
+      "dialogue": [
+        { "speaker": "bablu_bhai", "text": "Paharganj. The hotel with the green shutter. Do not open it." }
+      ]
+    },
+    {
+      "id": "kritika",
+      "type": "dialogue",
+      "target_ref": null,
+      "params": { "lines": [] },
+      "on_complete": null,
+      "on_fail": "@fail",
+      "dialogue": [
+        { "speaker": "kritika", "text": "You are late, and you are sweating. Both are bad habits." },
+        { "speaker": "ranveer", "text": "I made it. That is the whole job." },
+        { "speaker": "kritika", "text": "Get in. I am not doing this on foot with you." }
+      ]
+    }
+  ],
+  "fail_conditions": [
+    { "type": "player_death" },
+    { "type": "time_limit", "seconds": 180 }
+  ],
+  "reward_cash": 2400,
+  "reward_unlock": "contact:kritika",
+  "notes": "M1 vertical-slice tier-1 courier beat. Coordinates are rough lane positions on the M0 test street; re-anchor when the real lane lands."
+}

@@ -1,0 +1,29 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com/). Versions are
+`MAJOR.MILESTONE.BUILD`; every milestone gate is tagged.
+
+## [0.1.0-m0] — unreleased — Foundations
+
+### Added
+- Engine lock to Godot 4.4, GDScript, Forward+/Mobile renderer (`DESIGN_DECISIONS.md` DD-001, DD-002).
+- Project manifest, autoload, folder layout, `.gitignore` for Godot + Android.
+- `docs/GAME_SPEC.md` — the master spec, committed so it can be diffed.
+- `docs/ART_STYLE_GUIDE.md` — palette, silhouette test, per-district grade, tri/material budgets.
+- `docs/PERFORMANCE_BUDGET.md` + `docs/PERF_LOG.md` — gates and the device log we report from.
+- `docs/CITY_SPEC.md` — world coordinates, six district bounds, landmarks, chunk grid.
+- `docs/MISSION_SCHEMA.md`, `data/missions/schema.json`, `tools/validate_data.py`, `tools/check.sh`.
+- `docs/notes/mission-runtime.md`, `docs/notes/00-architecture.md` — API surface before code.
+- M0 gate scene: generated 150 m test street, stylized sun/sky/fog/grade, free-look camera, on-device perf HUD.
+- **Ranveer and Kritika** as data-driven placeholder characters (`data/characters/`), with a parametric body rig so silhouette comes from hip/waist/chest/thigh widths. Debug switcher swaps the active character (keys 1/2/Tab, or tap a name on a phone). Cast and relationship notes: `docs/notes/characters.md`.
+- Android export preset + `tools/build_android.sh` (one command, needs the team's SDK/JDK).
+
+### Verified
+- Godot 4.4 installed in the cloud workspace and the project **imports and runs**
+  headless: 300 frames, 190 nodes, zero script errors. Data validator passes.
+
+### Known gaps
+- No APK: this container has no JDK, no Android SDK and no root to install them,
+  and no display/driver, so nothing can be rendered or installed. The phone gate
+  must happen on a team machine.
+- No vehicles, pedestrians, missions runtime, phone UI or save yet — those are M1.

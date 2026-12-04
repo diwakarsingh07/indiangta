@@ -1,0 +1,30 @@
+{
+  "id": "ranveer",
+  "display_name": "Ranveer",
+  "role": "courier",
+  "home_district": "chandni_chowk",
+  "tagline": "Runs parcels through the lanes. Wants every route in the city.",
+  "body": {
+    "height_m": 1.82,
+    "shoulder_m": 0.62,
+    "chest_m": 0.50,
+    "waist_m": 0.33,
+    "hip_m": 0.38,
+    "arm_m": 0.14,
+    "thigh_m": 0.20,
+    "build": "muscular"
+  },
+  "look": {
+    "skin": "#8d5a3b",
+    "hair": "#1a1410",
+    "shirt": "#c08a3e",
+    "trousers": "#1e2a38",
+    "accent": "#f2a81d",
+    "headgear": "cap",
+    "carry": "courier_bag"
+  },
+  "relationship": {
+    "partner": "kritika",
+    "status": "together"
+  }
+}

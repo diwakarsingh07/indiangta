@@ -1,0 +1,139 @@
+class_name DebugPlayer
+extends Node3D
+## M0 debug walker + orbit camera. NOT the M1 on-foot system: no collision,
+## no cover, no climbing, no animation blending. It exists so the cast can be
+## inspected at street level on a phone.
+##
+## Keyboard: WASD move, Shift run, 1/2 pick character, Tab cycle, P toggle perf.
+## Touch: drag to look, tap a name button in the switcher to swap.
+
+signal character_changed(display_name: String)
+
+const WALK_SPEED := 2.4
+const RUN_SPEED := 4.8
+const TURN_RATE := 12.0
+const CAM_DISTANCE := 5.2
+const CAM_FOCUS_HEIGHT := 1.35
+
+var camera: Camera3D
+
+var _rigs: Array[CharacterRig] = []
+var _active := 0
+var _yaw := 0.0
+var _pitch := 14.0
+var _mouse_look := false
+
+
+func attach(rigs: Array[CharacterRig], cam: Camera3D) -> void:
+	_rigs = rigs
+	camera = cam
+	if _rigs.is_empty():
+		push_warning("DebugPlayer: no character rigs attached")
+		return
+	set_active(0)
+	_update_camera()
+
+
+func character_names() -> PackedStringArray:
+	var names := PackedStringArray()
+	for rig in _rigs:
+		if rig and rig.def:
+			names.append(rig.def.display_name)
+	return names
+
+
+func set_active(index: int) -> void:
+	if _rigs.is_empty():
+		return
+	_active = clampi(index, 0, _rigs.size() - 1)
+	for i in _rigs.size():
+		_rigs[i].visible = i == _active
+	var rig := _rigs[_active]
+	if rig and rig.def:
+		character_changed.emit(rig.def.display_name)
+
+
+func active_index() -> int:
+	return _active
+
+
+func active_def() -> CharacterDef:
+	if _rigs.is_empty():
+		return null
+	return _rigs[_active].def
+
+
+func _physics_process(delta: float) -> void:
+	var ix := 0.0
+	var iz := 0.0
+	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+		iz -= 1.0
+	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+		iz += 1.0
+	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+		ix -= 1.0
+	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+		ix += 1.0
+
+	var direction := Vector3(ix, 0.0, iz)
+	var moving := direction.length_squared() > 0.001
+	if moving:
+		direction = direction.normalized().rotated(Vector3.UP, deg_to_rad(_yaw))
+		var speed := RUN_SPEED if Input.is_physical_key_pressed(KEY_SHIFT) else WALK_SPEED
+		position += direction * speed * delta
+		# Keep the debug walker inside the lane; real collision arrives at M1.
+		position.x = clampf(position.x, -9.0, 9.0)
+		position.z = clampf(position.z, -74.0, 74.0)
+		var target_yaw := atan2(-direction.x, -direction.z)
+		rotation.y = lerp_angle(rotation.y, target_yaw, clampf(TURN_RATE * delta, 0.0, 1.0))
+
+	for rig in _rigs:
+		if rig:
+			rig.set_moving(moving)
+	_update_camera()
+
+
+func _process(_delta: float) -> void:
+	_update_camera()
+
+
+func _update_camera() -> void:
+	if camera == null:
+		return
+	var focus := position + Vector3.UP * CAM_FOCUS_HEIGHT
+	var yaw_r := deg_to_rad(_yaw)
+	var pitch_r := deg_to_rad(_pitch)
+	var offset := Vector3(
+		sin(yaw_r) * cos(pitch_r),
+		sin(pitch_r),
+		cos(yaw_r) * cos(pitch_r)
+	) * CAM_DISTANCE
+	camera.global_position = focus + offset
+	camera.look_at(focus, Vector3.UP)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_mouse_look = event.pressed
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _mouse_look else Input.MOUSE_MODE_VISIBLE
+	elif event is InputEventMouseMotion and _mouse_look:
+		_look(event.relative)
+	elif event is InputEventScreenDrag:
+		_look(event.relative)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_1:
+				set_active(0)
+			KEY_2:
+				set_active(1)
+			KEY_TAB:
+				set_active((_active + 1) % maxi(_rigs.size(), 1))
+			KEY_P:
+				Game.show_perf = not Game.show_perf
+			KEY_ESCAPE:
+				get_tree().quit()
+
+
+func _look(relative: Vector2) -> void:
+	_yaw = fmod(_yaw - relative.x * 0.18, 360.0)
+	_pitch = clampf(_pitch + relative.y * 0.12, -10.0, 65.0)

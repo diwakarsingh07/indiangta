@@ -1,0 +1,32 @@
+{
+  "contacts": [
+    {
+      "id": "bablu_bhai",
+      "name": "Bablu Bhai",
+      "district": "chandni_chowk",
+      "role": "market fixer",
+      "note": "Owns the parcel routes in Chandni Chowk. Pays late, never short."
+    },
+    {
+      "id": "kritika",
+      "name": "Kritika",
+      "district": "karol_bagh",
+      "role": "driver",
+      "note": "Ranveer's partner. Drives the jobs he cannot walk."
+    },
+    {
+      "id": "ranveer",
+      "name": "Ranveer",
+      "district": "chandni_chowk",
+      "role": "courier",
+      "note": "Playable. The parcel route kid who wants the whole map."
+    },
+    {
+      "id": "inspector_kaur",
+      "name": "Inspector Kaur",
+      "district": "connaught_place",
+      "role": "police",
+      "note": "Wants the delivery network shut down, not the couriers arrested."
+    }
+  ]
+}

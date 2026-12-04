@@ -1,0 +1,225 @@
+extends Node3D
+## M0 gate scene: one 150 m placeholder lane (DESIGN_DECISIONS.md DD-005).
+## Primitive boxes on purpose — the Blender Chandni Chowk kit replaces this at
+## M1. Seeded, so the lane looks identical on every device and every run.
+
+const LANE_HALF := 75.0
+const ROAD_HALF_WIDTH := 6.0
+const FOOTPATH := 2.6
+const SEED := 20260104
+
+const CHARACTER_PATHS: Array[String] = [
+	"res://data/characters/ranveer.json",
+	"res://data/characters/kritika.json",
+]
+
+var _rng := RandomNumberGenerator.new()
+var _player: DebugPlayer
+var _camera: Camera3D
+var _rigs: Array[CharacterRig] = []
+
+
+func _ready() -> void:
+	_rng.seed = SEED
+	_build_lighting()
+	_build_ground()
+	_build_buildings()
+	_build_props()
+	_build_cast()
+	_build_camera()
+	_build_ui()
+	print("TestStreet ready | %s | nodes=%d" % [
+		Game.version_string(),
+		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+	])
+
+
+# --- world ------------------------------------------------------------------
+
+func _build_lighting() -> void:
+	var grade := Palette.district_grade("chandni_chowk")
+
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.34, 0.45, 0.58)
+	sky_material.sky_horizon_color = Color(0.85, 0.70, 0.52)
+	sky_material.ground_bottom_color = Palette.DEEP_SHADOW.darkened(0.2)
+	sky_material.ground_horizon_color = Color(0.72, 0.60, 0.46)
+	sky_material.sun_angle_max = 12.0
+
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.9
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_light_color = grade["fog_color"]
+	env.fog_density = grade["fog_density"]
+	env.adjustment_enabled = true
+	env.adjustment_saturation = grade["saturation"]
+	env.adjustment_contrast = grade["contrast"]
+	env.glow_enabled = true
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.05
+
+	var world_environment := WorldEnvironment.new()
+	world_environment.name = "WorldEnvironment"
+	world_environment.environment = env
+	add_child(world_environment)
+
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.rotation_degrees = Vector3(-38.0, -58.0, 0.0)
+	sun.light_color = Color(1.0, 0.89, 0.74)
+	sun.light_energy = grade["sun_energy"]
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 120.0
+	sun.shadow_bias = 0.05
+	add_child(sun)
+
+
+func _build_ground() -> void:
+	var ground := Node3D.new()
+	ground.name = "Ground"
+	add_child(ground)
+
+	_box(ground, Vector3(200.0, 0.4, 260.0), Vector3(0, -0.22, 0), Palette.KACHRA_BROWN, "Dust")
+	_box(ground, Vector3(ROAD_HALF_WIDTH * 2.0, 0.4, LANE_HALF * 2.0), Vector3(0, -0.1, 0), Palette.MONSOON_GREY.darkened(0.4), "Road")
+
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		_box(ground, Vector3(FOOTPATH, 0.5, LANE_HALF * 2.0), Vector3(side * (ROAD_HALF_WIDTH + FOOTPATH * 0.5), 0.25, 0), Palette.DUST_OCHRE.darkened(0.15), "Footpath")
+		_box(ground, Vector3(0.3, 0.32, LANE_HALF * 2.0), Vector3(side * (ROAD_HALF_WIDTH + 0.15), 0.16, 0), Palette.WHITEWASH, "Kerb")
+
+	var z := -LANE_HALF + 2.0
+	while z < LANE_HALF:
+		_box(ground, Vector3(0.18, 0.02, 2.4), Vector3(0, 0.12, z), Palette.WHITEWASH.darkened(0.15), "Dash")
+		z += 6.0
+
+
+func _build_buildings() -> void:
+	var city := Node3D.new()
+	city.name = "Buildings"
+	add_child(city)
+
+	var colours: Array[Color] = [
+		Palette.DUST_OCHRE, Palette.MONSOON_GREY, Palette.WHITEWASH, Palette.KACHRA_BROWN,
+	]
+
+	var z := -LANE_HALF + 2.0
+	while z < LANE_HALF - 4.0:
+		var depth := _rng.randf_range(9.0, 15.0)
+		var width := _rng.randf_range(9.0, 13.0)
+		var height := _rng.randf_range(6.0, 16.0)
+		for i in 2:
+			var side := -1.0 if i == 0 else 1.0
+			var x := side * (ROAD_HALF_WIDTH + FOOTPATH + depth * 0.5)
+			var colour: Color = colours[_rng.randi() % colours.size()]
+			colour = colour.darkened(_rng.randf_range(0.0, 0.18))
+			_box(city, Vector3(depth, height, width), Vector3(x, height * 0.5 - 0.2, z + width * 0.5), colour, "Block")
+			# Awning over the footpath — the market's ceiling.
+			_box(city, Vector3(1.7, 0.12, width * 0.72), Vector3(side * (ROAD_HALF_WIDTH + FOOTPATH - 0.9), 3.1, z + width * 0.5), Palette.SUNSET_ORANGE.darkened(_rng.randf_range(0.0, 0.25)), "Awning")
+			if _rng.randf() < 0.6:
+				_box(city, Vector3(0.12, 0.9, width * 0.55), Vector3(side * (ROAD_HALF_WIDTH + FOOTPATH - 0.1), _rng.randf_range(3.8, 5.6), z + width * 0.5), Palette.MARIGOLD_NEON, "Sign", true)
+		z += width + _rng.randf_range(0.5, 2.0)
+
+	var label := Label3D.new()
+	label.name = "StreetSign"
+	label.text = "CHANDNI CHOWK — M0 TEST STREET"
+	label.font_size = 96
+	label.outline_size = 28
+	label.modulate = Palette.MARIGOLD_NEON
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position = Vector3(0, 9.0, -34.0)
+	city.add_child(label)
+
+
+func _build_props() -> void:
+	var props := Node3D.new()
+	props.name = "Props"
+	add_child(props)
+
+	# String lights across the lane: emissive boxes, no real lights.
+	var z := -LANE_HALF + 10.0
+	while z < LANE_HALF:
+		var light := _box(props, Vector3(4.0, 0.10, 0.10), Vector3(0, 4.6, z), Palette.MARIGOLD_NEON, "StringLight", true)
+		light.rotation.z = _rng.randf_range(-3.0, 3.0)
+		z += 14.0
+
+	for i in 14:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var pos := Vector3(side * _rng.randf_range(7.2, 8.2), 0.35, _rng.randf_range(-70.0, 70.0))
+		var size := Vector3(_rng.randf_range(0.5, 1.0), _rng.randf_range(0.5, 1.2), _rng.randf_range(0.5, 1.0))
+		_box(props, size, pos, Palette.KACHRA_BROWN.darkened(_rng.randf_range(0.0, 0.2)), "Crate")
+
+	# A chai stall: the one thing every Delhi street has.
+	var stall := Vector3(ROAD_HALF_WIDTH + 1.4, 0.5, 12.0)
+	_box(props, Vector3(2.2, 1.1, 1.2), stall + Vector3(0, 0.55, 0), Palette.YAMUNA_GREEN.darkened(0.25), "Stall")
+	_box(props, Vector3(2.6, 0.14, 1.6), stall + Vector3(0, 2.3, 0), Palette.SUNSET_ORANGE, "StallRoof")
+	_box(props, Vector3(0.16, 1.2, 0.16), stall + Vector3(-1.0, 1.6, -0.6), Palette.MONSOON_GREY, "StallPost")
+	_box(props, Vector3(0.16, 1.2, 0.16), stall + Vector3(1.0, 1.6, 0.6), Palette.MONSOON_GREY, "StallPost")
+
+
+# --- cast / camera / ui ------------------------------------------------------
+
+func _build_cast() -> void:
+	_player = DebugPlayer.new()
+	_player.name = "DebugPlayer"
+	_player.position = Vector3(1.6, 0.1, -16.0)
+	add_child(_player)
+
+	for path in CHARACTER_PATHS:
+		var def := CharacterDef.from_file(path)
+		if def == null:
+			continue
+		var rig := CharacterRig.new()
+		rig.name = "Rig_%s" % def.id
+		rig.build(def)
+		_player.add_child(rig)
+		_rigs.append(rig)
+
+	if _rigs.is_empty():
+		push_error("TestStreet: no character rigs loaded — check data/characters/*.json")
+
+
+func _build_camera() -> void:
+	_camera = Camera3D.new()
+	_camera.name = "Camera3D"
+	_camera.fov = 68.0
+	_camera.near = 0.1
+	_camera.far = 220.0
+	_camera.current = true
+	add_child(_camera)
+	if _player:
+		_player.attach(_rigs, _camera)
+
+
+func _build_ui() -> void:
+	var hud := PerfHUD.new()
+	hud.name = "PerfHUD"
+	add_child(hud)
+
+	if _player == null:
+		return
+	var switcher := CharacterSwitcher.new()
+	switcher.name = "CharacterSwitcher"
+	add_child(switcher)
+	switcher.bind(_player)
+
+
+# --- helpers -----------------------------------------------------------------
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, colour: Color, node_name := "Box", emissive := false) -> MeshInstance3D:
+	var mesh_instance := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh_instance.mesh = mesh
+	mesh_instance.material_override = Palette.emissive(colour) if emissive else Palette.flat(colour)
+	mesh_instance.position = pos
+	mesh_instance.name = node_name
+	parent.add_child(mesh_instance)
+	return mesh_instance
