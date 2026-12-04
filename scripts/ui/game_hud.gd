@@ -1,0 +1,184 @@
+extends CanvasLayer
+## In-game HUD for the M1 vertical slice: health, minimap, phone launcher,
+## action buttons, mission objective. Built in code so it needs no scene file.
+## Placeholder visuals — final art lands in M3.
+
+const PHONE_ICON := "📞"
+const BTN_SIZE := Vector2(72, 72)
+
+var health := 100.0
+var max_health := 100.0
+var mission_text := ""
+
+var _health_bar: ProgressBar
+var _health_label: Label
+var _minimap: Panel
+var _phone_btn: Button
+var _interact_btn: Button
+var _jump_btn: Button
+var _mission_label: Label
+var _phone_open := false
+
+func _ready() -> void:
+	layer = 50
+	_build_health()
+	_build_minimap()
+	_build_phone()
+	_build_actions()
+	_build_mission()
+
+func _build_health() -> void:
+	var root := MarginContainer.new()
+	root.name = "HealthRoot"
+	root.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	root.offset_left = 16
+	root.offset_top = 16
+	root.offset_right = 260
+	root.offset_bottom = 72
+	add_child(root)
+
+	var vbox := VBoxContainer.new()
+	root.add_child(vbox)
+
+	_health_label = Label.new()
+	_health_label.text = "HEALTH"
+	_health_label.add_theme_font_size_override("font_size", 12)
+	_health_label.add_theme_color_override("font_color", Color(0.95, 0.93, 0.86))
+	vbox.add_child(_health_label)
+
+	_health_bar = ProgressBar.new()
+	_health_bar.min_value = 0
+	_health_bar.max_value = max_health
+	_health_bar.value = health
+	_health_bar.show_percentage = false
+	_health_bar.custom_minimum_size = Vector2(220, 18)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.18, 0.12, 0.12, 0.85)
+	sb.corner_radius_top_left = 4
+	sb.corner_radius_top_right = 4
+	sb.corner_radius_bottom_left = 4
+	sb.corner_radius_bottom_right = 4
+	_health_bar.add_theme_stylebox_override("background", sb)
+	var sbf := StyleBoxFlat.new()
+	sbf.bg_color = Color(0.85, 0.22, 0.22, 1.0)
+	sbf.corner_radius_top_left = 4
+	sbf.corner_radius_top_right = 4
+	sbf.corner_radius_bottom_left = 4
+	sbf.corner_radius_bottom_right = 4
+	_health_bar.add_theme_stylebox_override("fill", sbf)
+	vbox.add_child(_health_bar)
+
+func _build_minimap() -> void:
+	_minimap = Panel.new()
+	_minimap.name = "Minimap"
+	_minimap.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_minimap.offset_left = -176
+	_minimap.offset_top = 16
+	_minimap.offset_right = -16
+	_minimap.offset_bottom = 176
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.08, 0.10, 0.12, 0.75)
+	sb.border_color = Color(0.95, 0.93, 0.86, 0.6)
+	sb.border_width_left = 2
+	sb.border_width_top = 2
+	sb.border_width_right = 2
+	sb.border_width_bottom = 2
+	sb.corner_radius_top_left = 8
+	sb.corner_radius_top_right = 8
+	sb.corner_radius_bottom_left = 8
+	sb.corner_radius_bottom_right = 8
+	_minimap.add_theme_stylebox_override("panel", sb)
+	add_child(_minimap)
+
+	var lbl := Label.new()
+	lbl.text = "MAP"
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_color_override("font_color", Color(0.95, 0.93, 0.86, 0.7))
+	_minimap.add_child(lbl)
+
+	var dot := ColorRect.new()
+	dot.color = Color(0.95, 0.30, 0.20, 1.0)
+	dot.size = Vector2(6, 6)
+	dot.position = Vector2(85, 77)
+	_minimap.add_child(dot)
+
+func _build_phone() -> void:
+	_phone_btn = Button.new()
+	_phone_btn.name = "PhoneButton"
+	_phone_btn.text = PHONE_ICON
+	_phone_btn.custom_minimum_size = BTN_SIZE
+	_phone_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_phone_btn.offset_left = -96
+	_phone_btn.offset_top = -96
+	_phone_btn.offset_right = -24
+	_phone_btn.offset_bottom = -24
+	_phone_btn.add_theme_font_size_override("font_size", 28)
+	_phone_btn.pressed.connect(_on_phone_pressed)
+	add_child(_phone_btn)
+
+func _build_actions() -> void:
+	_interact_btn = _make_action_button("E", "Interact", Vector2(24, -96))
+	_interact_btn.pressed.connect(_on_interact)
+	add_child(_interact_btn)
+
+	_jump_btn = _make_action_button("▲", "Jump", Vector2(112, -184))
+	_jump_btn.pressed.connect(_on_jump)
+	add_child(_jump_btn)
+
+func _make_action_button(glyph: String, tooltip: String, pos: Vector2) -> Button:
+	var b := Button.new()
+	b.text = glyph
+	b.tooltip_text = tooltip
+	b.custom_minimum_size = BTN_SIZE
+	b.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	b.offset_left = pos.x
+	b.offset_top = pos.y
+	b.offset_right = pos.x + BTN_SIZE.x
+	b.offset_bottom = pos.y + BTN_SIZE.y
+	b.add_theme_font_size_override("font_size", 22)
+	return b
+
+func _build_mission() -> void:
+	_mission_label = Label.new()
+	_mission_label.name = "MissionObjective"
+	_mission_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_mission_label.offset_left = 16
+	_mission_label.offset_top = 80
+	_mission_label.offset_right = 520
+	_mission_label.offset_bottom = 120
+	_mission_label.add_theme_font_size_override("font_size", 15)
+	_mission_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+	_mission_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_mission_label.add_theme_constant_override("outline_size", 3)
+	_mission_label.text = "Mission: walk to the stall (orange roof)"
+	add_child(_mission_label)
+
+func _on_phone_pressed() -> void:
+	_phone_open = not _phone_open
+	_phone_btn.modulate = Color(1, 0.85, 0.4) if _phone_open else Color(1, 1, 1)
+	if _phone_open:
+		_mission_label.text = "Phone open — mission launcher / map / contacts / music / settings (M1 placeholder)"
+	else:
+		_mission_label.text = "Mission: walk to the stall (orange roof)"
+
+func _on_interact() -> void:
+	# Hook point for mission triggers / pickups.
+	pass
+
+func _on_jump() -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	if player and player.has_method("request_jump"):
+		player.request_jump()
+
+func set_health(value: float) -> void:
+	health = clampf(value, 0.0, max_health)
+	if _health_bar:
+		_health_bar.value = health
+
+func set_mission(text: String) -> void:
+	mission_text = text
+	if _mission_label:
+		_mission_label.text = text

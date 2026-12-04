@@ -17,6 +17,9 @@ const CAM_FOCUS_HEIGHT := 1.35
 
 var camera: Camera3D
 
+var health := 100.0
+var max_health := 100.0
+
 var _rigs: Array[CharacterRig] = []
 var _active := 0
 var _yaw := 0.0
@@ -56,6 +59,10 @@ func set_active(index: int) -> void:
 func active_index() -> int:
 	return _active
 
+
+func request_jump() -> void:
+	# M1 vertical slice: simple hop. Full physics arrives with the on-foot system.
+	position.y += 0.6
 
 func active_def() -> CharacterDef:
 	if _rigs.is_empty():

@@ -170,6 +170,7 @@ func _build_cast() -> void:
 	_player = DebugPlayer.new()
 	_player.name = "DebugPlayer"
 	_player.position = Vector3(1.6, 0.1, -16.0)
+	_player.add_to_group("player")
 	add_child(_player)
 
 	for path in CHARACTER_PATHS:
@@ -202,6 +203,22 @@ func _build_ui() -> void:
 	var hud := PerfHUD.new()
 	hud.name = "PerfHUD"
 	add_child(hud)
+
+	var game_hud := preload("res://scripts/ui/game_hud.gd").new()
+	game_hud.name = "GameHUD"
+	add_child(game_hud)
+
+	# M1 vertical slice mission trigger — near the stall (orange roof).
+	var trigger := preload("res://scripts/gameplay/mission_trigger.gd").new()
+	trigger.name = "MissionTrigger"
+	trigger.objective_text = "Mission complete — you reached the stall."
+	trigger.position = Vector3(ROAD_HALF_WIDTH + 1.4, 1.0, 12.0)
+	var shape := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 3.0
+	shape.shape = sphere
+	trigger.add_child(shape)
+	add_child(trigger)
 
 	if _player == null:
 		return
