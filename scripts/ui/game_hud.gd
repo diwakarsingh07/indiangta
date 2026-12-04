@@ -18,12 +18,14 @@ var _interact_btn: Button
 var _jump_btn: Button
 var _mission_label: Label
 var _phone_open := false
+var _phone_ui: Control
 
 func _ready() -> void:
 	layer = 50
 	_build_health()
 	_build_minimap()
 	_build_phone()
+	_build_phone_ui()
 	_build_actions()
 	_build_mission()
 
@@ -156,13 +158,19 @@ func _build_mission() -> void:
 	_mission_label.text = "Mission: walk to the stall (orange roof)"
 	add_child(_mission_label)
 
+func _build_phone_ui() -> void:
+	_phone_ui = preload("res://scripts/ui/phone_ui.gd").new()
+	_phone_ui.name = "PhoneUI"
+	add_child(_phone_ui)
+
 func _on_phone_pressed() -> void:
 	_phone_open = not _phone_open
 	_phone_btn.modulate = Color(1, 0.85, 0.4) if _phone_open else Color(1, 1, 1)
-	if _phone_open:
-		_mission_label.text = "Phone open — mission launcher / map / contacts / music / settings (M1 placeholder)"
-	else:
-		_mission_label.text = "Mission: walk to the stall (orange roof)"
+	if _phone_ui:
+		if _phone_open:
+			_phone_ui.open()
+		else:
+			_phone_ui.close()
 
 func _on_interact() -> void:
 	# Hook point for mission triggers / pickups.
@@ -177,6 +185,13 @@ func set_health(value: float) -> void:
 	health = clampf(value, 0.0, max_health)
 	if _health_bar:
 		_health_bar.value = health
+
+func _process(_delta: float) -> void:
+	if _phone_ui:
+		var now_open := _phone_ui.visible
+		if now_open != _phone_open:
+			_phone_open = now_open
+			_phone_btn.modulate = Color(1, 0.85, 0.4) if _phone_open else Color(1, 1, 1)
 
 func set_mission(text: String) -> void:
 	mission_text = text
