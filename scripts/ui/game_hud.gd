@@ -27,6 +27,7 @@ func _ready() -> void:
 	_build_phone()
 	_build_phone_ui()
 	_build_actions()
+	_build_joystick()
 	_build_mission()
 
 func _build_health() -> void:
@@ -187,11 +188,25 @@ func set_health(value: float) -> void:
 		_health_bar.value = health
 
 func _process(_delta: float) -> void:
+	# Sync health bar from the player.
+	var player := get_tree().get_first_node_in_group("player")
+	if player and "health" in player:
+		set_health(player.health)
 	if _phone_ui:
 		var now_open := _phone_ui.visible
 		if now_open != _phone_open:
 			_phone_open = now_open
 			_phone_btn.modulate = Color(1, 0.85, 0.4) if _phone_open else Color(1, 1, 1)
+
+func _build_joystick() -> void:
+	var joy := preload("res://scripts/ui/virtual_joystick.gd").new()
+	joy.name = "VirtualJoystick"
+	joy.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	joy.offset_left = 24
+	joy.offset_top = -184
+	joy.offset_right = 184
+	joy.offset_bottom = -24
+	add_child(joy)
 
 func set_mission(text: String) -> void:
 	mission_text = text

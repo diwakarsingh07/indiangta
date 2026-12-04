@@ -60,6 +60,9 @@ func active_index() -> int:
 	return _active
 
 
+func apply_damage(amount: float) -> void:
+	health = maxf(health - amount, 0.0)
+
 func request_jump() -> void:
 	# M1 vertical slice: simple hop. Full physics arrives with the on-foot system.
 	position.y += 0.6
@@ -81,6 +84,10 @@ func _physics_process(delta: float) -> void:
 		ix -= 1.0
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
 		ix += 1.0
+	# Touch joystick (phone) — additive with keyboard.
+	var j := Game.joystick_dir
+	ix += j.x
+	iz += j.y
 
 	var direction := Vector3(ix, 0.0, iz)
 	var moving := direction.length_squared() > 0.001

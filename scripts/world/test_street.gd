@@ -220,6 +220,13 @@ func _build_ui() -> void:
 	trigger.add_child(shape)
 	add_child(trigger)
 
+	# M1 damage source: hazard near the stall so the health bar moves.
+	var hazard := preload("res://scripts/gameplay/damage_zone.gd").new()
+	hazard.name = "DamageZone"
+	hazard.damage_per_second = 15.0
+	hazard.position = Vector3(ROAD_HALF_WIDTH + 1.4, 0.0, 8.0)
+	add_child(hazard)
+
 	if _player == null:
 		return
 	var switcher := CharacterSwitcher.new()

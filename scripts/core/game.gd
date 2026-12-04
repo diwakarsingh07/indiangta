@@ -9,6 +9,10 @@ const PROJECT_NAME := "Gully"
 ## on any mobile build, so a phone install always shows its own numbers.
 var show_perf := true
 
+## Virtual joystick output (scripts/ui/virtual_joystick.gd). Read by the player
+## controller so touch movement works without coupling UI to gameplay.
+var joystick_dir := Vector2.ZERO
+
 
 func _ready() -> void:
 	show_perf = OS.is_debug_build() or OS.has_feature("mobile")
