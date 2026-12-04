@@ -18,6 +18,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are
 - **Ranveer and Kritika** as data-driven placeholder characters (`data/characters/`), with a parametric body rig so silhouette comes from hip/waist/chest/thigh widths. Debug switcher swaps the active character (keys 1/2/Tab, or tap a name on a phone). Cast and relationship notes: `docs/notes/characters.md`.
 - Android export preset + `tools/build_android.sh` (one command, needs the team's SDK/JDK).
 - `.github/workflows/build-apk.yml` — GitHub Actions builds a signed **debug APK**
+
+### Fixed
+- Headless Android export failed with a blank "configuration errors" message: `textures/vram_compression/import_etc2_astc` was unset, so Godot's Android exporter rejected the preset on x86_64 (texture format mismatch). Enabled ETC2/ASTC import in `project.godot`.
   on every push to `main` and on manual dispatch, and uploads it as the
   `gully-debug-apk` artifact. It installs Godot 4.4 + export templates, JDK 17,
   Android build-tools 34, and generates a throwaway debug keystore, so no repo
