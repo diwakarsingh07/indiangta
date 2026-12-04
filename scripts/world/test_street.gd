@@ -96,8 +96,15 @@ func _build_lighting() -> void:
 	env.adjustment_saturation = grade["saturation"]
 	env.adjustment_contrast = grade["contrast"]
 	env.glow_enabled = true
-	env.glow_intensity = 0.35
-	env.glow_bloom = 0.05
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.12
+	env.glow_hdr_threshold = 0.9
+	env.ssao_enabled = true
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 1.8
+	env.ssao_power = 1.6
+	env.tonemap_exposure = 1.05
+	env.adjustment_brightness = 1.05
 
 	var world_environment := WorldEnvironment.new()
 	world_environment.name = "WorldEnvironment"
@@ -114,6 +121,15 @@ func _build_lighting() -> void:
 	sun.directional_shadow_max_distance = 120.0
 	sun.shadow_bias = 0.05
 	add_child(sun)
+
+	# Cool fill light so shadow sides are not black.
+	var fill := DirectionalLight3D.new()
+	fill.name = "Fill"
+	fill.rotation_degrees = Vector3(-18.0, 140.0, 0.0)
+	fill.light_color = Color(0.55, 0.66, 0.92)
+	fill.light_energy = 0.28
+	fill.shadow_enabled = false
+	add_child(fill)
 
 
 func _build_ground() -> void:
@@ -159,6 +175,30 @@ func _build_buildings() -> void:
 			_box(city, Vector3(1.7, 0.12, width * 0.72), Vector3(side * (ROAD_HALF_WIDTH + FOOTPATH - 0.9), 3.1, z + width * 0.5), Palette.SUNSET_ORANGE.darkened(_rng.randf_range(0.0, 0.25)), "Awning")
 			if _rng.randf() < 0.6:
 				_box(city, Vector3(0.12, 0.9, width * 0.55), Vector3(side * (ROAD_HALF_WIDTH + FOOTPATH - 0.1), _rng.randf_range(3.8, 5.6), z + width * 0.5), Palette.MARIGOLD_NEON, "Sign", true)
+			# Windows on the road-facing wall; some are lit.
+			var near_x := side * (ROAD_HALF_WIDTH + FOOTPATH + 0.06)
+			var floors := mini(int(height / 3.2), 5)
+			var cols := mini(int(width / 2.6), 4)
+			for fy in floors:
+				for cx in cols:
+					var wy := 2.2 + fy * 3.2
+					if wy > height - 1.0:
+						continue
+					var wz := z + 1.3 + cx * 2.6
+					if _rng.randf() < 0.45:
+						var lit := _box(city, Vector3(0.10, 1.1, 1.2), Vector3(near_x, wy, wz), Palette.MARIGOLD_NEON, "Window", true)
+						lit.material_override = Palette.emissive(Color(1.0, 0.85, 0.55), 1.2)
+					else:
+						_box(city, Vector3(0.10, 1.1, 1.2), Vector3(near_x, wy, wz), Color(0.10, 0.13, 0.18), "Window")
+			# Balcony ledge + wall AC units.
+			if _rng.randf() < 0.5:
+				_box(city, Vector3(1.2, 0.12, width * 0.8), Vector3(side * (ROAD_HALF_WIDTH + FOOTPATH - 0.55), 3.6, z + width * 0.5), Palette.MONSOON_GREY.darkened(0.2), "Balcony")
+			for ac in 2:
+				_box(city, Vector3(0.5, 0.4, 0.6), Vector3(near_x + side * 0.3, _rng.randf_range(4.0, maxf(4.5, height - 1.0)), z + _rng.randf_range(1.0, maxf(1.5, width - 1.0))), Palette.WHITEWASH.darkened(0.12), "AC")
+			# Rooftop water tank.
+			if _rng.randf() < 0.4:
+				var tank_x := side * (ROAD_HALF_WIDTH + FOOTPATH + depth * 0.5)
+				_box(city, Vector3(1.4, 1.4, 1.4), Vector3(tank_x, height + 0.5, z + width * 0.5), Palette.DEEP_SHADOW, "Tank")
 		z += width + _rng.randf_range(0.5, 2.0)
 
 	var label := Label3D.new()
@@ -196,6 +236,34 @@ func _build_props() -> void:
 	_box(props, Vector3(2.6, 0.14, 1.6), stall + Vector3(0, 2.3, 0), Palette.SUNSET_ORANGE, "StallRoof")
 	_box(props, Vector3(0.16, 1.2, 0.16), stall + Vector3(-1.0, 1.6, -0.6), Palette.MONSOON_GREY, "StallPost")
 	_box(props, Vector3(0.16, 1.2, 0.16), stall + Vector3(1.0, 1.6, 0.6), Palette.MONSOON_GREY, "StallPost")
+
+	# Street lamps with warm pools of light.
+	for i in 8:
+		var lamp_z := -70.0 + i * 20.0
+		var lamp_side := -1.0 if i % 2 == 0 else 1.0
+		var lx := lamp_side * (ROAD_HALF_WIDTH + FOOTPATH - 0.3)
+		_box(props, Vector3(0.12, 5.0, 0.12), Vector3(lx, 2.5, lamp_z), Palette.MONSOON_GREY, "LampPost")
+		_box(props, Vector3(0.9, 0.14, 0.9), Vector3(lx, 5.0, lamp_z), Palette.MARIGOLD_NEON, "LampHead", true)
+		var glow := OmniLight3D.new()
+		glow.position = Vector3(lx, 4.8, lamp_z)
+		glow.light_color = Color(1.0, 0.82, 0.55)
+		glow.light_energy = 1.5
+		glow.omni_range = 9.0
+		glow.shadow_enabled = false
+		props.add_child(glow)
+
+	# Parked cars along the kerb (static set dressing, not the drivable car).
+	var car_colours: Array[Color] = [
+		Color(0.82, 0.14, 0.12), Color(0.14, 0.38, 0.82),
+		Color(0.90, 0.90, 0.90), Color(0.18, 0.58, 0.30),
+	]
+	for i in 5:
+		var pz := -55.0 + i * 24.0
+		var pside := -1.0 if i % 2 == 0 else 1.0
+		var px := pside * (ROAD_HALF_WIDTH - 1.7)
+		var hue: Color = car_colours[i % car_colours.size()]
+		_box(props, Vector3(1.7, 0.7, 3.4), Vector3(px, 0.45, pz), hue, "ParkedCar")
+		_box(props, Vector3(1.5, 0.6, 1.8), Vector3(px, 1.05, pz - 0.1), hue.darkened(0.22), "Cabin")
 
 
 # --- cast / camera / ui ------------------------------------------------------

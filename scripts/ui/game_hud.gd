@@ -3,7 +3,7 @@ extends CanvasLayer
 ## action buttons, mission objective. Built in code so it needs no scene file.
 ## Placeholder visuals — final art lands in M3.
 
-const PHONE_ICON := "📞"
+const PHONE_ICON := "PHONE"
 const BTN_SIZE := Vector2(72, 72)
 
 var health := 100.0
@@ -121,30 +121,46 @@ func _build_phone() -> void:
 	_phone_btn.offset_top = -96
 	_phone_btn.offset_right = -24
 	_phone_btn.offset_bottom = -24
-	_phone_btn.add_theme_font_size_override("font_size", 28)
+	_phone_btn.add_theme_font_size_override("font_size", 13)
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color(0.10, 0.12, 0.16, 0.92)
+	psb.border_color = Color(1.0, 0.82, 0.30, 0.9)
+	psb.border_width_left = 2
+	psb.border_width_top = 2
+	psb.border_width_right = 2
+	psb.border_width_bottom = 2
+	psb.corner_radius_top_left = 36
+	psb.corner_radius_top_right = 36
+	psb.corner_radius_bottom_left = 36
+	psb.corner_radius_bottom_right = 36
+	_phone_btn.add_theme_stylebox_override("normal", psb)
+	var phover := psb.duplicate()
+	phover.bg_color = Color(0.16, 0.18, 0.24, 0.95)
+	_phone_btn.add_theme_stylebox_override("hover", phover)
 	_phone_btn.pressed.connect(_on_phone_pressed)
 	add_child(_phone_btn)
 
 func _build_actions() -> void:
-	_interact_btn = _make_action_button("E", "Interact", Vector2(24, -96))
+	# Right-hand stack, clear of the joystick and the phone button.
+	_interact_btn = _make_action_button("E", "Interact", -196)
 	_interact_btn.pressed.connect(_on_interact)
 	add_child(_interact_btn)
 
-	_jump_btn = _make_action_button("▲", "Jump", Vector2(112, -184))
+	_jump_btn = _make_action_button("JUMP", "Jump", -288)
 	_jump_btn.pressed.connect(_on_jump)
 	add_child(_jump_btn)
 
-func _make_action_button(glyph: String, tooltip: String, pos: Vector2) -> Button:
+func _make_action_button(glyph: String, tooltip: String, top: int) -> Button:
 	var b := Button.new()
 	b.text = glyph
 	b.tooltip_text = tooltip
 	b.custom_minimum_size = BTN_SIZE
-	b.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	b.offset_left = pos.x
-	b.offset_top = pos.y
-	b.offset_right = pos.x + BTN_SIZE.x
-	b.offset_bottom = pos.y + BTN_SIZE.y
-	b.add_theme_font_size_override("font_size", 22)
+	b.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	b.offset_left = -96
+	b.offset_top = top
+	b.offset_right = -24
+	b.offset_bottom = top + int(BTN_SIZE.y)
+	b.add_theme_font_size_override("font_size", 20 if glyph.length() <= 2 else 12)
 	return b
 
 func _build_mission() -> void:
@@ -223,10 +239,10 @@ func _build_stats() -> void:
 	_money_label = Label.new()
 	_money_label.text = "₹0"
 	_money_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_money_label.offset_left = -160
-	_money_label.offset_top = 8
-	_money_label.offset_right = -90
-	_money_label.offset_bottom = 36
+	_money_label.offset_left = -176
+	_money_label.offset_top = 182
+	_money_label.offset_right = -92
+	_money_label.offset_bottom = 210
 	_money_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_money_label.add_theme_font_size_override("font_size", 14)
 	_money_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
@@ -235,10 +251,10 @@ func _build_stats() -> void:
 	_wanted_label = Label.new()
 	_wanted_label.text = ""
 	_wanted_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_wanted_label.offset_left = -80
-	_wanted_label.offset_top = 8
-	_wanted_label.offset_right = -8
-	_wanted_label.offset_bottom = 36
+	_wanted_label.offset_left = -92
+	_wanted_label.offset_top = 182
+	_wanted_label.offset_right = -16
+	_wanted_label.offset_bottom = 210
 	_wanted_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_wanted_label.add_theme_font_size_override("font_size", 14)
 	_wanted_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3))

@@ -37,6 +37,8 @@ func build(d: CharacterDef) -> void:
 	_box(Vector3(d.hip_m, hip_h, d.hip_m * 0.62), Vector3(0, hip_y, 0), d.trousers, "hips")
 	_box(Vector3(d.waist_m, waist_h, d.waist_m * 0.60), Vector3(0, waist_y, 0), d.shirt, "waist")
 	_box(Vector3(d.chest_m, chest_h, d.chest_m * 0.60), Vector3(0, chest_y, 0), d.shirt, "chest")
+	_box(Vector3(d.shoulder_m, chest_h * 0.16, d.chest_m * 0.58), Vector3(0, chest_y + chest_h * 0.42, 0), d.shirt.darkened(0.08), "shoulders")
+	_box(Vector3(d.waist_m * 1.02, h * 0.03, d.waist_m * 0.63), Vector3(0, leg_h + hip_h, 0), Palette.DEEP_SHADOW, "belt")
 	_box(Vector3(head_w * 0.44, neck_h, head_w * 0.44), Vector3(0, neck_y, 0), d.skin, "neck")
 
 	# Legs: thigh + calf so thickness reads at the knee, pivot at the hip.
@@ -50,6 +52,7 @@ func build(d: CharacterDef) -> void:
 		_box(Vector3(d.thigh_m, thigh_h, d.thigh_m * 0.95), Vector3(0, -thigh_h * 0.5, 0), d.trousers, "thigh", pivot)
 		var calf_h := leg_h * 0.47
 		_box(Vector3(d.thigh_m * 0.74, calf_h, d.thigh_m * 0.74), Vector3(0, -(thigh_h + calf_h * 0.5), 0), d.trousers, "calf", pivot)
+		_box(Vector3(d.thigh_m * 0.82, leg_h * 0.055, d.thigh_m * 1.30), Vector3(0, -leg_h + leg_h * 0.028, -d.thigh_m * 0.16), Palette.DEEP_SHADOW, "shoe", pivot)
 		_legs.append(pivot)
 
 	# Arms: pivot at the shoulder so they swing when walking.
@@ -77,6 +80,9 @@ func build(d: CharacterDef) -> void:
 			_box(Vector3(head_w * 0.32, head_w * 0.90, head_w * 0.32), Vector3(0, head_y - head_w * 0.34, head_w * 0.60), d.hair, "ponytail")
 		_:
 			_box(Vector3(head_w * 1.06, head_w * 0.24, head_w * 1.04), Vector3(0, head_y + head_w * 0.54, 0), d.hair, "hair")
+	# Side hair volume softens the head silhouette.
+	_box(Vector3(head_w * 0.14, head_w * 0.62, head_w * 0.90), Vector3(-head_w * 0.52, head_y + head_w * 0.12, 0), d.hair, "hair_side_L")
+	_box(Vector3(head_w * 0.14, head_w * 0.62, head_w * 0.90), Vector3(head_w * 0.52, head_y + head_w * 0.12, 0), d.hair, "hair_side_R")
 
 	match d.carry:
 		"courier_bag":
@@ -88,9 +94,21 @@ func build(d: CharacterDef) -> void:
 
 func _face(head_w: float, head_y: float) -> void:
 	var z := -head_w * 0.51
-	_box(Vector3(head_w * 0.15, head_w * 0.07, 0.012), Vector3(-head_w * 0.21, head_y + head_w * 0.07, z), Palette.DEEP_SHADOW, "eye_L")
-	_box(Vector3(head_w * 0.15, head_w * 0.07, 0.012), Vector3(head_w * 0.21, head_y + head_w * 0.07, z), Palette.DEEP_SHADOW, "eye_R")
-	_box(Vector3(head_w * 0.20, head_w * 0.05, 0.012), Vector3(0, head_y - head_w * 0.28, z), Palette.SUNSET_ORANGE.darkened(0.35), "mouth")
+	# Ears.
+	_box(Vector3(head_w * 0.12, head_w * 0.30, head_w * 0.18), Vector3(-head_w * 0.55, head_y + head_w * 0.02, 0), def.skin, "ear_L")
+	_box(Vector3(head_w * 0.12, head_w * 0.30, head_w * 0.18), Vector3(head_w * 0.55, head_y + head_w * 0.02, 0), def.skin, "ear_R")
+	# Eye whites, pupils, brows.
+	var ex := head_w * 0.21
+	var ey := head_y + head_w * 0.08
+	_box(Vector3(head_w * 0.17, head_w * 0.09, 0.013), Vector3(-ex, ey, z), Color(0.95, 0.95, 0.92), "eye_L")
+	_box(Vector3(head_w * 0.17, head_w * 0.09, 0.013), Vector3(ex, ey, z), Color(0.95, 0.95, 0.92), "eye_R")
+	_box(Vector3(head_w * 0.07, head_w * 0.07, 0.015), Vector3(-ex, ey, z - 0.004), Palette.DEEP_SHADOW, "pupil_L")
+	_box(Vector3(head_w * 0.07, head_w * 0.07, 0.015), Vector3(ex, ey, z - 0.004), Palette.DEEP_SHADOW, "pupil_R")
+	_box(Vector3(head_w * 0.20, head_w * 0.045, 0.013), Vector3(-ex, ey + head_w * 0.11, z), def.hair, "brow_L")
+	_box(Vector3(head_w * 0.20, head_w * 0.045, 0.013), Vector3(ex, ey + head_w * 0.11, z), def.hair, "brow_R")
+	# Nose + mouth.
+	_box(Vector3(head_w * 0.12, head_w * 0.18, head_w * 0.12), Vector3(0, head_y - head_w * 0.10, -head_w * 0.57), def.skin.darkened(0.06), "nose")
+	_box(Vector3(head_w * 0.20, head_w * 0.05, 0.013), Vector3(0, head_y - head_w * 0.30, z), Palette.SUNSET_ORANGE.darkened(0.35), "mouth")
 
 
 func _box(size: Vector3, pos: Vector3, colour: Color, node_name: String, parent: Node3D = null) -> MeshInstance3D:

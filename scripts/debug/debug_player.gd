@@ -95,8 +95,8 @@ func _physics_process(delta: float) -> void:
 		direction = direction.normalized().rotated(Vector3.UP, deg_to_rad(_yaw))
 		var speed := RUN_SPEED if Input.is_physical_key_pressed(KEY_SHIFT) else WALK_SPEED
 		position += direction * speed * delta
-		# Keep the debug walker inside the lane; real collision arrives at M1.
-		position.x = clampf(position.x, -9.0, 9.0)
+		# Keep the debug walker inside the test block; real collision arrives at M1.
+		position.x = clampf(position.x, -14.0, 14.0)
 		position.z = clampf(position.z, -74.0, 74.0)
 		var target_yaw := atan2(-direction.x, -direction.z)
 		rotation.y = lerp_angle(rotation.y, target_yaw, clampf(TURN_RATE * delta, 0.0, 1.0))
@@ -127,10 +127,9 @@ func _update_camera() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_mouse_look = event.pressed
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if _mouse_look else Input.MOUSE_MODE_VISIBLE
-	elif event is InputEventMouseMotion and _mouse_look:
+	# Drag to look (mouse held / touch). Never capture the mouse: capturing it
+	# made HUD and phone buttons unclickable, which is why the GUI felt dead.
+	if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
 		_look(event.relative)
 	elif event is InputEventScreenDrag:
 		_look(event.relative)
@@ -144,8 +143,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				set_active((_active + 1) % maxi(_rigs.size(), 1))
 			KEY_P:
 				Game.show_perf = not Game.show_perf
-			KEY_ESCAPE:
-				get_tree().quit()
 
 
 func _look(relative: Vector2) -> void:
