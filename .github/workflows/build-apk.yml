@@ -20,7 +20,19 @@ jobs:
     name: Export debug APK
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # The repo is stored in Git's SHA-256 object format, but actions/checkout@v4
+      # runs `git init` (SHA-1) and then fails with "mismatched algorithms".
+      # Initialise a SHA-256 repo by hand and fetch main by ref instead.
+      - name: Checkout (SHA-256 repository)
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          git init --object-format=sha256 .
+          git remote add origin https://github.com/diwakarsingh07/indiangta.git
+          git fetch --no-tags --depth=1 origin main
+          git checkout -f FETCH_HEAD
+          git log --oneline -1
 
       - name: Data gate
         run: ./tools/check.sh --strict
