@@ -88,6 +88,9 @@ jobs:
           unzip -q /tmp/templates.tpz -d /tmp/templates
           mv /tmp/templates/templates "$HOME/.local/share/godot/export_templates/${GODOT_VERSION_DIR}"
 
+      - name: Import project
+        run: godot --headless --path . --editor --quit || true
+
       - name: Point Godot at the Android toolchain
         run: |
           set -euo pipefail
@@ -106,9 +109,6 @@ jobs:
           } > "$settings"
           cat "$settings"
           godot --version
-
-      - name: Import project
-        run: godot --headless --path . --editor --quit
 
       - name: Export APK
         run: |
