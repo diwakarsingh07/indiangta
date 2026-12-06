@@ -33,6 +33,34 @@ is mature themes (crime, violence, drinking, language), not sexual content.
 Nudity is explicitly out of scope. If a scene needs intimacy, it cuts away —
 the camera and the phone screen are the storytelling tools we budget for anyway.
 
+## Movement (M0 placeholder rig)
+
+The rig is a jointed skeleton, not a sliding block:
+
+```
+Body ─ Hips ─┬─ Seat (hips mesh)
+             ├─ Spine ─ Chest ─┬─ Head ─ Hair (pivot for bun/ponytail/cap)
+             │                 └─ Arm L/R ─ Elbow L/R
+             └─ Leg L/R ─ Knee L/R ─ Ankle L/R
+```
+
+`CharacterRig.set_locomotion(speed_mps)` drives a procedural cycle: hip swing,
+knee fold, ankle counter-rotation, opposite arm swing with folding elbows, pelvis
+bob/roll/twist, shoulder counter-rotation, forward lean at a run. Amplitudes scale
+with ground speed; the phase advances with distance, so footfalls match travel.
+
+Secondary motion is damped springs (`Spring` inner class) that lag, overshoot and
+settle: chest, seat and hair. Measured at 60 fps over a settled cycle:
+
+| Speed | Knee range | Elbows | Chest bounce | Seat bounce | Hair swing | Hip sway |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 (idle) | 0° | 12° fixed | 10 mm breathing | 0 | 0 | 0 |
+| 2.4 walk | 4–34° | 12–38° | 14 mm | 11 mm | 8° | 20 mm |
+| 4.8 sprint | 4–86° | 62–88° | 41 mm | 19 mm | 15–24° | 80 mm |
+
+Keep the design stylized and non-explicit: bounce is movement physics scaled by
+speed, with no separate anatomy — the same springs run on every character.
+
 ## Relationship thread (provisional until M3 locks the script)
 The relationship is a **story spine, not a new system** — it uses `dialogue` and
 `cutscene` steps only, so it does not add scope.

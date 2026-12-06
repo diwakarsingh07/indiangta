@@ -90,11 +90,14 @@ func _physics_process(delta: float) -> void:
 	iz += j.y
 
 	var direction := Vector3(ix, 0.0, iz)
-	var moving := direction.length_squared() > 0.001
+	var input_len := minf(direction.length(), 1.0)
+	var moving := input_len > 0.05
+	var speed_now := 0.0
 	if moving:
 		direction = direction.normalized().rotated(Vector3.UP, deg_to_rad(_yaw))
 		var speed := RUN_SPEED if Input.is_physical_key_pressed(KEY_SHIFT) else WALK_SPEED
-		position += direction * speed * delta
+		speed_now = speed * input_len
+		position += direction * speed_now * delta
 		# Keep the debug walker inside the test block; real collision arrives at M1.
 		position.x = clampf(position.x, -14.0, 14.0)
 		position.z = clampf(position.z, -74.0, 74.0)
@@ -103,7 +106,7 @@ func _physics_process(delta: float) -> void:
 
 	for rig in _rigs:
 		if rig:
-			rig.set_moving(moving)
+			rig.set_locomotion(speed_now)
 	_update_camera()
 
 
