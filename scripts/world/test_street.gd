@@ -69,6 +69,27 @@ func _process(_delta: float) -> void:
 		_try_enter_exit_car()
 	_e_was_pressed = e_pressed
 
+## Public hook for the HUD's E button, so a touch-only player can get in and out
+## of a car too (the button used to be a no-op).
+func interact() -> void:
+	_try_enter_exit_car()
+
+
+func can_interact() -> bool:
+	if in_car():
+		return true
+	var player := get_tree().get_first_node_in_group("player")
+	var car := find_child("Car", true, false)
+	if player == null or car == null:
+		return false
+	return player.global_position.distance_to(car.global_position) < 3.5
+
+
+func in_car() -> bool:
+	var car := find_child("Car", true, false)
+	return car != null and car.has_method("is_occupied") and car.is_occupied()
+
+
 func _try_enter_exit_car() -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player == null:
@@ -82,7 +103,7 @@ func _try_enter_exit_car() -> void:
 		car.exit()
 		player.visible = true
 		player.set_physics_process(true)
-		player.global_position = car.global_position + Vector3(2.5, 0, 0)
+		player.global_position = car.global_position + Vector3(2.5, 0.1, 0)
 		var cam := player.find_child("Camera3D", true, false)
 		if cam:
 			cam.current = true

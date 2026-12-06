@@ -193,8 +193,10 @@ func _on_phone_pressed() -> void:
 			_phone_ui.close()
 
 func _on_interact() -> void:
-	# Hook point for mission triggers / pickups.
-	pass
+	# Enter/exit the car (the same path as the physical E key).
+	var world := get_tree().current_scene
+	if world and world.has_method("interact"):
+		world.interact()
 
 func _on_jump() -> void:
 	var player := get_tree().get_first_node_in_group("player")
@@ -224,6 +226,29 @@ func _process(_delta: float) -> void:
 		if now_open != _phone_open:
 			_phone_open = now_open
 			_phone_btn.modulate = Color(1, 0.85, 0.4) if _phone_open else Color(1, 1, 1)
+	# Jump dims until she is back on the ground, so a mid-air tap is visibly a
+	# no-op instead of looking broken.
+	if _jump_btn and player and player.has_method("is_grounded"):
+		var grounded: bool = player.is_grounded()
+		_jump_btn.disabled = not grounded
+		_jump_btn.modulate = Color(1, 1, 1, 1) if grounded else Color(1, 1, 1, 0.45)
+
+	# The E button only lights up when there is actually something to interact
+	# with, and says EXIT while driving, so it is not a dead button any more.
+	if _interact_btn:
+		var world := get_tree().current_scene
+		var near := false
+		var driving := false
+		if world and world.has_method("can_interact"):
+			near = world.can_interact()
+			if world.has_method("in_car"):
+				driving = world.in_car()
+		_interact_btn.disabled = not near
+		_interact_btn.modulate = Color(1, 1, 1, 1) if near else Color(1, 1, 1, 0.45)
+		var label := "EXIT" if driving else "E"
+		if _interact_btn.text != label:
+			_interact_btn.text = label
+			_interact_btn.add_theme_font_size_override("font_size", 13 if driving else 20)
 
 func _build_joystick() -> void:
 	var joy := preload("res://scripts/ui/virtual_joystick.gd").new()

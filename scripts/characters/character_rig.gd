@@ -58,6 +58,8 @@ var _seat_base := Vector3.ZERO
 var _head_base := Vector3.ZERO
 
 var _speed := 0.0
+var _airborne := false
+var _air_blend := 0.0
 var _cur_speed := 0.0
 var _phase := 0.0
 var _t := 0.0
@@ -248,6 +250,12 @@ func set_locomotion(speed: float) -> void:
 	_speed = maxf(speed, 0.0)
 
 
+## In the air: the walk cycle is overridden by a tuck pose (knees up, arms out)
+## so a jump reads as a jump instead of a standing pose sliding upward.
+func set_airborne(value: bool) -> void:
+	_airborne = value
+
+
 ## Kept for callers that only know moving/not moving.
 func set_moving(moving: bool) -> void:
 	set_locomotion(WALK_SPEED if moving else 0.0)
@@ -326,10 +334,27 @@ func _process(delta: float) -> void:
 	# Head stays level while the body moves under it.
 	_head.position.y = _head_base.y - _chest_y.value * 0.45
 
+	# Airborne tuck, blended in/out so take-off and landing are not snaps.
+	_air_blend = move_toward(_air_blend, 1.0 if _airborne else 0.0, delta * 9.0)
+	if _air_blend > 0.001:
+		var b := _air_blend
+		_legs[0].rotation.x = lerp(_legs[0].rotation.x, deg_to_rad(34.0), b)
+		_knees[0].rotation.x = lerp(_knees[0].rotation.x, deg_to_rad(-76.0), b)
+		_legs[1].rotation.x = lerp(_legs[1].rotation.x, deg_to_rad(-22.0), b)
+		_knees[1].rotation.x = lerp(_knees[1].rotation.x, deg_to_rad(-28.0), b)
+		_ankles[0].rotation.x = lerp(_ankles[0].rotation.x, deg_to_rad(22.0), b)
+		_ankles[1].rotation.x = lerp(_ankles[1].rotation.x, deg_to_rad(10.0), b)
+		_arms[0].rotation.x = lerp(_arms[0].rotation.x, deg_to_rad(-26.0), b)
+		_arms[1].rotation.x = lerp(_arms[1].rotation.x, deg_to_rad(22.0), b)
+		_elbows[0].rotation.x = lerp(_elbows[0].rotation.x, deg_to_rad(-58.0), b)
+		_elbows[1].rotation.x = lerp(_elbows[1].rotation.x, deg_to_rad(-58.0), b)
+		_arms[0].rotation.z = lerp(_arms[0].rotation.z, deg_to_rad(26.0), b)
+		_arms[1].rotation.z = lerp(_arms[1].rotation.z, deg_to_rad(-26.0), b)
+
 	# Hair trails the bob and the sway, then overshoots and settles. Longer
 	# styles (bun, ponytail) are built on the same pivot, so they swing more.
 	var hair_gain := 3.0 if def.headgear in ["bun", "ponytail"] else 1.2
-	_hair.rotation.x = _hair_x.follow(-bob_target * hair_gain * 3.0 + deg_to_rad(7.0 * run), delta)
+	_hair.rotation.x = _hair_x.follow(-bob_target * hair_gain * 3.0 + deg_to_rad(7.0 * run) + deg_to_rad(18.0) * _air_blend, delta)
 	_hair.rotation.z = _hair_z.follow(-sway_target * hair_gain * 3.0, delta)
 	if def.headgear == "cap":
 		_hat.rotation.x = _hat_x.follow(-bob_target * 2.0 + lean * 0.4, delta)

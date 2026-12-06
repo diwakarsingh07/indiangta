@@ -24,6 +24,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are
 - `.github/workflows/build-apk.yml` — GitHub Actions builds a signed **debug APK**
 
 ### Fixed
+- **Controls that did nothing, and a jump that flew.** Four separate bugs:
+  - The virtual joystick was **completely dead on a phone**: its `_base` and `_knob` Panels are Controls, and a Control child defaults to `MOUSE_FILTER_STOP`, so every touch was eaten before `_gui_input` on the joystick ran. Both children are `MOUSE_FILTER_IGNORE` now, and a 0.12 dead zone stops a resting thumb creeping forward.
+  - The HUD **E button was a no-op** (`_on_interact(): pass`). It now calls `world.interact()` — the same path as the E key — and lights up only when there is a car in reach, saying EXIT while driving.
+  - **The car could not be driven on touch at all** — `car.gd` only read WASD/Space. The virtual stick now drives it: up = throttle, down = reverse, left/right = steer.
+  - **Jump was `position.y += 0.6`** with no gravity, so every tap stacked height and she floated away. Now a real arc: 5.2 m/s launch under 18 m/s² gravity, one jump per ground contact, landing back on the street. Verified headless by mashing jump for a full second — apex stays 0.808 m and she returns to 0.100 with `grounded = true`.
+  - Movement also gained acceleration (16 m/s²), braking (22), air control (0.35×) and smooth direction turning, instead of snapping to top speed. The rig gets an airborne pose (knees tucked, arms out, hair lifting) so a jump no longer looks like standing still in the air.
 - Headless Android export failed with a blank "configuration errors" message: `textures/vram_compression/import_etc2_astc` was unset, so Godot's Android exporter rejected the preset on x86_64 (texture format mismatch). Enabled ETC2/ASTC import in `project.godot`.
   on every push to `main` and on manual dispatch, and uploads it as the
   `gully-debug-apk` artifact. It installs Godot 4.4 + export templates, JDK 17,

@@ -20,6 +20,10 @@ func _ready() -> void:
 
 func _build_visuals() -> void:
 	_base = Panel.new()
+	# Visual only. A Control child defaults to MOUSE_FILTER_STOP, which ate every
+	# touch before it reached _gui_input — the stick was completely dead on a
+	# phone. Children must PASS/IGNORE input to the joystick itself.
+	_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_base.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(1, 1, 1, 0.12)
@@ -36,6 +40,7 @@ func _build_visuals() -> void:
 	add_child(_base)
 
 	_knob = Panel.new()
+	_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_knob.custom_minimum_size = Vector2(56, 56)
 	_knob.size = Vector2(56, 56)
 	_knob.position = size * 0.5 - Vector2(28, 28)
@@ -80,7 +85,10 @@ func _update_from_pos(pos: Vector2) -> void:
 		delta = delta.normalized() * max_radius
 	_knob_offset = delta
 	_knob.position = _center + delta - Vector2(28, 28)
+	# Dead zone so a resting thumb does not creep the character forward.
 	var dir := delta / max_radius
+	if dir.length() < 0.12:
+		dir = Vector2.ZERO
 	Game.joystick_dir = dir
 
 func _reset() -> void:

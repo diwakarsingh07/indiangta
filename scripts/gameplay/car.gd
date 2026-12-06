@@ -77,6 +77,12 @@ func _physics_process(delta: float) -> void:
 		steer_input -= 1.0
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
 		steer_input += 1.0
+	# Phone: the same virtual stick you walk with drives the car. Stick up is
+	# forward (the joystick's Y is negative up), stick down reverses.
+	var j := Game.joystick_dir
+	if j.length() > 0.12:
+		throttle = clampf(throttle - j.y, -1.0, 1.0)
+		steer_input = clampf(steer_input + j.x, -1.0, 1.0)
 
 	# Accelerate / decelerate
 	if throttle != 0.0:
