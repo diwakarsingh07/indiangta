@@ -5,23 +5,26 @@
   "home_district": "karol_bagh",
   "tagline": "Drives better than she talks. She talks a lot.",
   "body": {
-    "height_m": 1.68,
-    "shoulder_m": 0.38,
-    "chest_m": 0.36,
-    "waist_m": 0.25,
-    "hip_m": 0.45,
-    "arm_m": 0.095,
-    "thigh_m": 0.215,
-    "build": "slim_curvy"
+    "height_m": 1.66,
+    "shoulder_m": 0.42,
+    "chest_m": 0.34,
+    "waist_m": 0.26,
+    "hip_m": 0.46,
+    "arm_m": 0.105,
+    "thigh_m": 0.235,
+    "build": "athletic_hourglass"
   },
   "look": {
-    "skin": "#9a6a4a",
-    "hair": "#140f0c",
-    "shirt": "#e4642c",
-    "trousers": "#1e2a38",
-    "accent": "#f2a81d",
-    "headgear": "ponytail",
-    "carry": "satchel"
+    "skin": "#a8764f",
+    "hair": "#2b1d16",
+    "shirt": "#c4202c",
+    "trousers": "#6d8fbb",
+    "accent": "#c9a45c",
+    "headgear": "bun",
+    "top": "crop",
+    "bottom": "shorts",
+    "footwear": "sandals",
+    "carry": "none"
   },
   "relationship": {
     "partner": "ranveer",

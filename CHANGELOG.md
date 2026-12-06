@@ -16,6 +16,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are
 - `docs/notes/mission-runtime.md`, `docs/notes/00-architecture.md` — API surface before code.
 - M0 gate scene: generated 150 m test street, stylized sun/sky/fog/grade, free-look camera, on-device perf HUD.
 - **Ranveer and Kritika** as data-driven placeholder characters (`data/characters/`), with a parametric body rig so silhouette comes from hip/waist/chest/thigh widths. Debug switcher swaps the active character (keys 1/2/Tab, or tap a name on a phone). Cast and relationship notes: `docs/notes/characters.md`.
+- **Kritika modelled from the reference photos**: red ribbed crop top, cuffed light-denim shorts, messy high bun with loose strands, gold hoops, black strappy heels, athletic hourglass build (1.66 m, 0.42 shoulders / 0.26 waist / 0.46 hips / 0.235 thighs). Clothing cut is data now — `look.top` (`full`/`crop`), `look.bottom` (`long`/`shorts`), `look.footwear` (`shoes`/`sandals`), `look.headgear` (`bun` added) — so any character can wear the same cuts; the rig gained crop hem, bare midriff/arms, denim cuff, short-sleeve and strap/heel boxes (still primitives, ~34 boxes).
 - Android export preset + `tools/build_android.sh` (one command, needs the team's SDK/JDK).
 - `.github/workflows/build-apk.yml` — GitHub Actions builds a signed **debug APK**
 

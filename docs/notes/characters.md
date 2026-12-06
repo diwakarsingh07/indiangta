@@ -14,11 +14,17 @@ so code and content are not blocked on Blender.
 
 ## Kritika
 - Role: driver. From Karol Bagh. Unlocked as a contact after the first courier run.
-- Body: 1.68 m, slim with a strong curvy silhouette — narrow waist (0.25) against
-  wide hips (0.45) and thick thighs (0.215), moderate chest (0.36). Reads in
-  silhouette as an hourglass, distinct from Ranveer at 40 m.
-- Signature: ponytail, sunset-orange jacket, slung satchel. She keeps the car
-  running, which in this story is the same as keeping him alive.
+- Body: 1.66 m, athletic hourglass taken from the reference photos — trained
+  shoulders (0.42) and thick muscular thighs (0.235) against a narrow waist
+  (0.26) and wide hips (0.46), moderate chest (0.34). Reads in silhouette as an
+  hourglass with leg mass, distinct from Ranveer at 40 m.
+- Signature: red ribbed crop top with short sleeves, cuffed light-denim shorts,
+  messy high bun with loose strands, small gold hoops, black strappy heels. No bag
+  — hands in her pockets. She keeps the car running, which in this story is the
+  same as keeping him alive.
+- Clothing is data, not a special case: `look.top` = `crop` (bare midriff +
+  short sleeves), `look.bottom` = `shorts`, `look.footwear` = `sandals`,
+  `look.headgear` = `bun`. Any character can use the same cuts.
 - Player fantasy: the fastest car in the city with someone who can actually drive it.
 
 Both are adults (22 and 21). Keep the design stylized and non-explicit: this is

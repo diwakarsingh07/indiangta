@@ -30,6 +30,11 @@ var trousers := Color(0.12, 0.16, 0.22)
 var accent := Color(0.95, 0.66, 0.11)
 var headgear := "none"
 var carry := "none"
+# Clothing cut. "crop" leaves the midriff and forearms bare, "shorts" exposes
+# the leg below mid-thigh, "sandals" swaps the shoe box for a strapped flat.
+var top := "full"
+var bottom := "long"
+var footwear := "shoes"
 
 # Story relationships (see docs/notes/characters.md).
 var partner := ""
@@ -71,6 +76,9 @@ static func from_file(path: String) -> CharacterDef:
 	def.accent = _colour(look, "accent", def.accent)
 	def.headgear = str(look.get("headgear", "none"))
 	def.carry = str(look.get("carry", "none"))
+	def.top = str(look.get("top", "full"))
+	def.bottom = str(look.get("bottom", "long"))
+	def.footwear = str(look.get("footwear", "shoes"))
 
 	var rel: Dictionary = data.get("relationship", {})
 	def.partner = str(rel.get("partner", ""))

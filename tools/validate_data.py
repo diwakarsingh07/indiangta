@@ -133,7 +133,9 @@ def check_characters() -> None:
         if isinstance(body.get("height_m"), (int, float)) and not 1.4 <= body["height_m"] <= 2.1:
             error(f"{path.name}: body.height_m outside 1.4–2.1 m")
         for key, value in (data.get("look") or {}).items():
-            if isinstance(value, str) and key not in ("headgear", "carry"):
+            if isinstance(value, str) and key not in (
+                "headgear", "carry", "top", "bottom", "footwear"
+            ):
                 if not HEX.match(value):
                     error(f"{path.name}: look.{key} is not a #rrggbb colour")
     # cross-check relationship partners
