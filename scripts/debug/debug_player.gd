@@ -88,6 +88,9 @@ func _physics_process(delta: float) -> void:
 	var j := Game.joystick_dir
 	ix += j.x
 	iz += j.y
+	# Pushing the touch stick to the rim sprints, so the run cycle is reachable
+	# on a phone (no Shift key there).
+	var sprint_input := Input.is_physical_key_pressed(KEY_SHIFT) or j.length() > 0.80
 
 	var direction := Vector3(ix, 0.0, iz)
 	var input_len := minf(direction.length(), 1.0)
@@ -95,7 +98,7 @@ func _physics_process(delta: float) -> void:
 	var speed_now := 0.0
 	if moving:
 		direction = direction.normalized().rotated(Vector3.UP, deg_to_rad(_yaw))
-		var speed := RUN_SPEED if Input.is_physical_key_pressed(KEY_SHIFT) else WALK_SPEED
+		var speed := RUN_SPEED if sprint_input else WALK_SPEED
 		speed_now = speed * input_len
 		position += direction * speed_now * delta
 		# Keep the debug walker inside the test block; real collision arrives at M1.
