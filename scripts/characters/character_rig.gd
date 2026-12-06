@@ -107,7 +107,9 @@ func build(d: CharacterDef) -> void:
 	_hat_x.damping = 8.0
 
 	# --- hips / waist / chest --------------------------------------------
-	_box(Vector3(d.hip_m, hip_h, d.hip_m * 0.62), Vector3(0, hip_h * 0.5, 0), d.trousers, "hips", _seat)
+	# Slightly narrower and shallower than the raw hip measurement: at hip width
+	# the shorts read as a barrel around her rather than as shorts.
+	_box(Vector3(d.hip_m * 0.97, hip_h, d.hip_m * 0.58), Vector3(0, hip_h * 0.5, 0), d.trousers, "hips", _seat)
 	_box(Vector3(d.waist_m * 1.02, h * 0.030, d.waist_m * 0.63), Vector3(0, hip_h * 0.92, 0), Palette.DEEP_SHADOW, "belt", _seat)
 
 	# A crop top leaves the midriff bare; a full top covers it.
@@ -125,17 +127,17 @@ func build(d: CharacterDef) -> void:
 	var calf_h := (leg_h) * 0.47
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
-		var hip_joint := _node("Leg%s" % ("L" if i == 0 else "R"), Vector3(side * d.hip_m * 0.25, 0.0, 0.0), _hips)
+		var hip_joint := _node("Leg%s" % ("L" if i == 0 else "R"), Vector3(side * d.hip_m * 0.215, 0.0, 0.0), _hips)
 		var knee_joint := _node("Knee%s" % ("L" if i == 0 else "R"), Vector3(0, -thigh_h, 0), hip_joint)
 		var ankle_joint := _node("Ankle%s" % ("L" if i == 0 else "R"), Vector3(0, -calf_h, 0), knee_joint)
 
 		if d.bottom == "shorts":
 			# Denim stops mid-thigh; below the cuff the leg is bare skin.
-			var shorts_h := thigh_h * 0.46
+			var shorts_h := thigh_h * 0.42
 			var bare_h := thigh_h - shorts_h
-			_box(Vector3(d.thigh_m, shorts_h, d.thigh_m * 0.95), Vector3(0, -shorts_h * 0.5, 0), d.trousers, "shorts_leg", hip_joint)
-			_box(Vector3(d.thigh_m * 1.05, leg_h * 0.020, d.thigh_m * 1.00), Vector3(0, -shorts_h, 0), d.trousers.darkened(0.16), "shorts_cuff", hip_joint)
-			_box(Vector3(d.thigh_m * 0.99, bare_h, d.thigh_m * 0.92), Vector3(0, -(shorts_h + bare_h * 0.5), 0), d.skin, "thigh", hip_joint)
+			_box(Vector3(d.thigh_m * 0.93, shorts_h, d.thigh_m * 0.90), Vector3(0, -shorts_h * 0.5, 0), d.trousers, "shorts_leg", hip_joint)
+			_box(Vector3(d.thigh_m * 0.99, leg_h * 0.020, d.thigh_m * 0.94), Vector3(0, -shorts_h, 0), d.trousers.darkened(0.16), "shorts_cuff", hip_joint)
+			_box(Vector3(d.thigh_m * 0.95, bare_h, d.thigh_m * 0.88), Vector3(0, -(shorts_h + bare_h * 0.5), 0), d.skin, "thigh", hip_joint)
 		else:
 			_box(Vector3(d.thigh_m, thigh_h, d.thigh_m * 0.95), Vector3(0, -thigh_h * 0.5, 0), d.trousers, "thigh", hip_joint)
 		# Calf hangs off the knee, so the knee bend actually folds the leg.

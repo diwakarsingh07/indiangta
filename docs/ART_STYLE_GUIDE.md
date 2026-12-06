@@ -35,7 +35,9 @@ real lights.
    120 m shadow distance on Android. No additional realtime shadow casters.
 2. `ProceduralSkyMaterial` realtime sky, low cost, tinted per district.
 3. Distance fog matched to the district's horizon colour — this is our draw
-   distance hiding tool, not an effect.
+   distance hiding tool, not an effect. Use **depth fog** (`fog_depth_begin` —
+   `fog_depth_end`, per district), never `fog_density`: density fog veils the
+   character at 5 m along with the horizon.
 4. A colour grade via `Environment.adjustment` (saturation/contrast/brightness)
    per district. One grade per district, no per-object grading.
 
@@ -49,6 +51,10 @@ real lights.
 | Yamuna / Okhla | sickly green-grey | green tint in shadow, dirty haze |
 
 ## Geometry and materials
+- **Instance what repeats.** Anything placed more than ~5 times (windows,
+  shutters, awnings, balconies, AC units, water tanks, lane paint, crowd props)
+  is a `MultiMeshInstance3D` batch with per-instance vertex colour — one draw
+  call, not one node. Per-object materials only for unique pieces.
 - **One material per object.** Multi-material objects are only allowed for a
   district atlas tile (buildings) — log it if you need one.
 - **One 2k atlas per district.** Base colour + emission only. Vertex colour is

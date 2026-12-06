@@ -82,6 +82,29 @@ M1 handling work, and it exercises the chunking/material-sharing approach the
 real city generator will use. It is throwaway: the real Chandni Chowk lane
 replaces it at M1 with Blender-authored kit pieces.
 
+## DD-007 — Depth fog + instanced detail for repeated boxes
+**Status:** accepted M0
+**Decision:** district atmosphere uses `Environment.FOG_MODE_DEPTH`
+(begin/end in metres, per district) rather than `fog_density`; and any box that
+repeats more than a handful of times (windows, awnings, shutters, balcony
+ledges, AC units, water tanks, lane paint) is drawn through a
+`MultiMeshInstance3D` batch with per-instance vertex colour, not one
+`MeshInstance3D` per box.
+
+**Why:** the first on-device screenshot showed a 13–19 fps frame with `draws
+417/300`, and the whole image veiled beige. The veil was `fog_density = 0.014`,
+which fogs the character at 5 m as hard as the horizon; depth fog keeps the near
+field clean and brings density back only at 26–150 m, which is what the art
+style guide actually asks for ("distance fog matched to the horizon colour").
+The draw calls were almost all windows: ~650 boxes. Batching them took the
+street from 829 mesh nodes to 186. Per-instance colour keeps the palette rules
+(materials still come from `Palette`), and the batch goes away the moment a real
+Blender kit replaces the primitives at M1.
+
+SSAO is off. It was enabled in the test street even though DD-002 records that
+the Mobile renderer that ships to Android has no SSAO — so it was frame time
+spent on a look the shipping build cannot reproduce.
+
 ## DD-006 — No third-party plugins in M0
 **Status:** accepted M0
 **Decision:** zero addons. Anything we need, we write.

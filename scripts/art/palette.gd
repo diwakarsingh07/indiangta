@@ -47,62 +47,106 @@ static func emissive(color: Color, energy: float = 2.2) -> StandardMaterial3D:
 	return mat
 
 
-## Per-district colour grade + fog, applied with the lighting at load.
+## Per-district colour grade, sky and depth fog, applied with the lighting at
+## load. Fog is DEPTH fog (begin/end in metres) rather than density fog: density
+## fog veils the whole frame, including the character 5 m away.
 static func district_grade(district: String) -> Dictionary:
 	match district:
 		"chandni_chowk":
 			return {
-				"fog_color": Color(0.84, 0.71, 0.53),
-				"fog_density": 0.014,
-				"saturation": 1.18,
-				"contrast": 1.08,
-				"sun_energy": 1.45,
+				"sun_color": Color(1.0, 0.86, 0.66),
+				"sun_energy": 1.95,
+				"ambient": 0.44,
+				"sky_top": Color(0.30, 0.40, 0.54),
+				"sky_horizon": Color(0.93, 0.72, 0.50),
+				"fog_color": Color(0.86, 0.72, 0.53),
+				"fog_energy": 0.75,
+				"fog_begin": 26.0,
+				"fog_end": 150.0,
+				"saturation": 1.16,
+				"contrast": 1.18,
 			}
 		"connaught_place":
 			return {
-				"fog_color": Color(0.78, 0.80, 0.82),
-				"fog_density": 0.006,
-				"saturation": 1.02,
-				"contrast": 1.10,
-				"sun_energy": 1.65,
+				"sun_color": Color(1.0, 0.97, 0.92),
+				"sun_energy": 2.25,
+				"ambient": 0.45,
+				"sky_top": Color(0.34, 0.52, 0.76),
+				"sky_horizon": Color(0.80, 0.86, 0.92),
+				"fog_color": Color(0.80, 0.84, 0.88),
+				"fog_energy": 0.55,
+				"fog_begin": 55.0,
+				"fog_end": 260.0,
+				"saturation": 1.04,
+				"contrast": 1.20,
 			}
 		"karol_bagh":
 			return {
-				"fog_color": Color(0.55, 0.45, 0.55),
-				"fog_density": 0.010,
-				"saturation": 1.10,
-				"contrast": 1.05,
-				"sun_energy": 0.95,
+				"sun_color": Color(1.0, 0.72, 0.60),
+				"sun_energy": 1.05,
+				"ambient": 0.30,
+				"sky_top": Color(0.22, 0.20, 0.36),
+				"sky_horizon": Color(0.68, 0.42, 0.54),
+				"fog_color": Color(0.52, 0.40, 0.50),
+				"fog_energy": 0.70,
+				"fog_begin": 22.0,
+				"fog_end": 130.0,
+				"saturation": 1.12,
+				"contrast": 1.10,
 			}
 		"ito_ring_road":
 			return {
-				"fog_color": Color(0.60, 0.64, 0.67),
-				"fog_density": 0.012,
-				"saturation": 0.82,
-				"contrast": 1.00,
-				"sun_energy": 0.85,
+				"sun_color": Color(0.86, 0.90, 0.96),
+				"sun_energy": 0.80,
+				"ambient": 0.52,
+				"sky_top": Color(0.52, 0.57, 0.62),
+				"sky_horizon": Color(0.76, 0.78, 0.80),
+				"fog_color": Color(0.62, 0.66, 0.69),
+				"fog_energy": 0.65,
+				"fog_begin": 40.0,
+				"fog_end": 220.0,
+				"saturation": 0.84,
+				"contrast": 1.04,
 			}
 		"dhaula_kuan":
 			return {
-				"fog_color": Color(0.85, 0.82, 0.74),
-				"fog_density": 0.008,
-				"saturation": 0.90,
-				"contrast": 1.04,
-				"sun_energy": 1.80,
+				"sun_color": Color(1.0, 0.96, 0.88),
+				"sun_energy": 2.45,
+				"ambient": 0.55,
+				"sky_top": Color(0.46, 0.60, 0.78),
+				"sky_horizon": Color(0.92, 0.90, 0.82),
+				"fog_color": Color(0.88, 0.85, 0.76),
+				"fog_energy": 0.55,
+				"fog_begin": 50.0,
+				"fog_end": 240.0,
+				"saturation": 0.92,
+				"contrast": 1.08,
 			}
 		"yamuna_okhla":
 			return {
-				"fog_color": Color(0.52, 0.58, 0.52),
-				"fog_density": 0.013,
-				"saturation": 0.88,
-				"contrast": 1.06,
-				"sun_energy": 1.10,
+				"sun_color": Color(0.92, 0.94, 0.82),
+				"sun_energy": 1.15,
+				"ambient": 0.40,
+				"sky_top": Color(0.40, 0.48, 0.42),
+				"sky_horizon": Color(0.66, 0.70, 0.60),
+				"fog_color": Color(0.55, 0.60, 0.53),
+				"fog_energy": 0.70,
+				"fog_begin": 24.0,
+				"fog_end": 140.0,
+				"saturation": 0.90,
+				"contrast": 1.08,
 			}
 		_:
 			return {
-				"fog_color": Color(0.78, 0.70, 0.58),
-				"fog_density": 0.012,
-				"saturation": 1.10,
-				"contrast": 1.05,
-				"sun_energy": 1.45,
+				"sun_color": Color(1.0, 0.90, 0.74),
+				"sun_energy": 1.85,
+				"ambient": 0.42,
+				"sky_top": Color(0.34, 0.46, 0.60),
+				"sky_horizon": Color(0.88, 0.76, 0.60),
+				"fog_color": Color(0.80, 0.72, 0.58),
+				"fog_energy": 0.65,
+				"fog_begin": 30.0,
+				"fog_end": 180.0,
+				"saturation": 1.05,
+				"contrast": 1.08,
 			}

@@ -12,8 +12,8 @@ signal character_changed(display_name: String)
 const WALK_SPEED := 2.4
 const RUN_SPEED := 4.8
 const TURN_RATE := 12.0
-const CAM_DISTANCE := 5.2
-const CAM_FOCUS_HEIGHT := 1.35
+const CAM_DISTANCE := 4.4
+const CAM_FOCUS_HEIGHT := 1.22
 
 var camera: Camera3D
 
@@ -23,7 +23,7 @@ var max_health := 100.0
 var _rigs: Array[CharacterRig] = []
 var _active := 0
 var _yaw := 0.0
-var _pitch := 14.0
+var _pitch := 11.0
 var _mouse_look := false
 
 

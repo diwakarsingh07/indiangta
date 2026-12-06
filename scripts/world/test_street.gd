@@ -21,6 +21,48 @@ var _rigs: Array[CharacterRig] = []
 
 var _e_was_pressed := false
 
+
+## Collects boxes and turns them into one MultiMesh: N boxes, 1 draw call.
+## Used for everything repeated (windows, awnings, shutters, lane paint).
+class BoxBatch:
+	var _transforms: Array[Transform3D] = []
+	var _colours: Array[Color] = []
+
+	func add(size: Vector3, pos: Vector3, colour: Color) -> void:
+		_transforms.append(Transform3D(Basis().scaled(size), pos))
+		_colours.append(colour)
+
+	## flush with unshaded = true for anything that should read as a light
+	## source (lit windows, signs).
+	func flush(parent: Node3D, node_name: String, unshaded := false) -> MultiMeshInstance3D:
+		if _transforms.is_empty():
+			return null
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.use_colors = true
+		multimesh.mesh = BoxMesh.new()
+		multimesh.instance_count = _transforms.size()
+		for i in _transforms.size():
+			multimesh.set_instance_transform(i, _transforms[i])
+			multimesh.set_instance_color(i, _colours[i])
+
+		var mat := StandardMaterial3D.new()
+		mat.resource_name = "batch_%s" % node_name
+		mat.vertex_color_use_as_albedo = true
+		mat.roughness = 0.85
+		mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		if unshaded:
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+		var instance := MultiMeshInstance3D.new()
+		instance.name = node_name
+		instance.multimesh = multimesh
+		instance.material_override = mat
+		parent.add_child(instance)
+		_transforms.clear()
+		_colours.clear()
+		return instance
+
 func _process(_delta: float) -> void:
 	var e_pressed := Input.is_physical_key_pressed(KEY_E)
 	if e_pressed and not _e_was_pressed:
@@ -74,11 +116,14 @@ func _build_lighting() -> void:
 	var grade := Palette.district_grade("chandni_chowk")
 
 	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.34, 0.45, 0.58)
-	sky_material.sky_horizon_color = Color(0.85, 0.70, 0.52)
-	sky_material.ground_bottom_color = Palette.DEEP_SHADOW.darkened(0.2)
-	sky_material.ground_horizon_color = Color(0.72, 0.60, 0.46)
-	sky_material.sun_angle_max = 12.0
+	sky_material.sky_top_color = grade["sky_top"]
+	sky_material.sky_horizon_color = grade["sky_horizon"]
+	sky_material.sky_curve = 0.15
+	sky_material.ground_bottom_color = Palette.DEEP_SHADOW.darkened(0.45)
+	sky_material.ground_horizon_color = grade["sky_horizon"].darkened(0.42)
+	sky_material.ground_curve = 0.10
+	sky_material.sun_angle_max = 20.0
+	sky_material.sun_curve = 0.06
 
 	var sky := Sky.new()
 	sky.sky_material = sky_material
@@ -87,24 +132,41 @@ func _build_lighting() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.9
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ambient_light_sky_contribution = 1.0
+	env.ambient_light_energy = grade["ambient"]
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.0
+	env.tonemap_white = 6.0
+
+	# Depth fog, not density fog: the near field stays clean and only the far end
+	# of the lane dissolves into the district horizon. Density fog at 0.014 put a
+	# beige veil over the whole frame, including the character 5 m from camera.
 	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_color = grade["fog_color"]
-	env.fog_density = grade["fog_density"]
+	env.fog_light_energy = grade["fog_energy"]
+	env.fog_depth_begin = grade["fog_begin"]
+	env.fog_depth_end = grade["fog_end"]
+	env.fog_depth_curve = 0.9
+	env.fog_aerial_perspective = 0.35
+	env.fog_sky_affect = 0.30
+
 	env.adjustment_enabled = true
 	env.adjustment_saturation = grade["saturation"]
 	env.adjustment_contrast = grade["contrast"]
+	env.adjustment_brightness = 1.0
+
+	# Only the emissive marigold should bloom, so the threshold sits high.
 	env.glow_enabled = true
-	env.glow_intensity = 0.55
-	env.glow_bloom = 0.12
-	env.glow_hdr_threshold = 0.9
-	env.ssao_enabled = true
-	env.ssao_radius = 1.6
-	env.ssao_intensity = 1.8
-	env.ssao_power = 1.6
-	env.tonemap_exposure = 1.05
-	env.adjustment_brightness = 1.05
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.05
+	env.glow_strength = 0.9
+	env.glow_hdr_threshold = 1.1
+
+	# No SSAO: the Mobile renderer that ships to Android does not support it
+	# (DD-002), and it was eating frame time in the desktop build for nothing.
+	env.ssao_enabled = false
 
 	var world_environment := WorldEnvironment.new()
 	world_environment.name = "WorldEnvironment"
@@ -113,13 +175,14 @@ func _build_lighting() -> void:
 
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-38.0, -58.0, 0.0)
-	sun.light_color = Color(1.0, 0.89, 0.74)
+	sun.rotation_degrees = Vector3(-32.0, -58.0, 0.0)
+	sun.light_color = grade["sun_color"]
 	sun.light_energy = grade["sun_energy"]
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 120.0
-	sun.shadow_bias = 0.05
+	sun.directional_shadow_max_distance = 90.0
+	sun.shadow_bias = 0.03
+	sun.shadow_blur = 1.2
 	add_child(sun)
 
 	# Cool fill light so shadow sides are not black.
@@ -127,7 +190,7 @@ func _build_lighting() -> void:
 	fill.name = "Fill"
 	fill.rotation_degrees = Vector3(-18.0, 140.0, 0.0)
 	fill.light_color = Color(0.55, 0.66, 0.92)
-	fill.light_energy = 0.28
+	fill.light_energy = 0.16
 	fill.shadow_enabled = false
 	add_child(fill)
 
@@ -137,18 +200,22 @@ func _build_ground() -> void:
 	ground.name = "Ground"
 	add_child(ground)
 
-	_box(ground, Vector3(200.0, 0.4, 260.0), Vector3(0, -0.22, 0), Palette.KACHRA_BROWN, "Dust")
-	_box(ground, Vector3(ROAD_HALF_WIDTH * 2.0, 0.4, LANE_HALF * 2.0), Vector3(0, -0.1, 0), Palette.MONSOON_GREY.darkened(0.4), "Road")
+	_box(ground, Vector3(200.0, 0.4, 260.0), Vector3(0, -0.22, 0), Palette.KACHRA_BROWN.darkened(0.12), "Dust")
+	# The road sits much darker than the dust so the lane reads as a shape from
+	# above instead of one flat beige sheet.
+	_box(ground, Vector3(ROAD_HALF_WIDTH * 2.0, 0.4, LANE_HALF * 2.0), Vector3(0, -0.1, 0), Palette.MONSOON_GREY.darkened(0.62), "Road")
 
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
-		_box(ground, Vector3(FOOTPATH, 0.5, LANE_HALF * 2.0), Vector3(side * (ROAD_HALF_WIDTH + FOOTPATH * 0.5), 0.25, 0), Palette.DUST_OCHRE.darkened(0.15), "Footpath")
+		_box(ground, Vector3(FOOTPATH, 0.5, LANE_HALF * 2.0), Vector3(side * (ROAD_HALF_WIDTH + FOOTPATH * 0.5), 0.25, 0), Palette.DUST_OCHRE.darkened(0.32), "Footpath")
 		_box(ground, Vector3(0.3, 0.32, LANE_HALF * 2.0), Vector3(side * (ROAD_HALF_WIDTH + 0.15), 0.16, 0), Palette.WHITEWASH, "Kerb")
 
+	var dashes := BoxBatch.new()
 	var z := -LANE_HALF + 2.0
 	while z < LANE_HALF:
-		_box(ground, Vector3(0.18, 0.02, 2.4), Vector3(0, 0.12, z), Palette.WHITEWASH.darkened(0.15), "Dash")
+		dashes.add(Vector3(0.18, 0.02, 2.4), Vector3(0, 0.12, z), Palette.WHITEWASH.darkened(0.1))
 		z += 6.0
+	dashes.flush(ground, "LaneDashes")
 
 
 func _build_buildings() -> void:
@@ -156,9 +223,23 @@ func _build_buildings() -> void:
 	city.name = "Buildings"
 	add_child(city)
 
-	var colours: Array[Color] = [
+	var walls: Array[Color] = [
 		Palette.DUST_OCHRE, Palette.MONSOON_GREY, Palette.WHITEWASH, Palette.KACHRA_BROWN,
+		Palette.DUST_OCHRE.darkened(0.15), Palette.SUNSET_ORANGE.darkened(0.42),
 	]
+	var shutter_colours: Array[Color] = [
+		Palette.YAMUNA_GREEN, Palette.SUNSET_ORANGE, Palette.MONSOON_GREY.darkened(0.25),
+		Palette.DUST_OCHRE.darkened(0.2), Palette.DEEP_SHADOW.lightened(0.12),
+	]
+
+	# Every small detail is instanced: the window/trim/awning boxes that used to
+	# be ~400 separate MeshInstance3D nodes (400 draw calls) now go through a few
+	# MultiMeshes, which is what was pinning the phone at 13–19 fps.
+	var windows_dark := BoxBatch.new()
+	var windows_lit := BoxBatch.new()
+	var trim := BoxBatch.new()
+	var shopfront := BoxBatch.new()
+	var signs := BoxBatch.new()
 
 	var z := -LANE_HALF + 2.0
 	while z < LANE_HALF - 4.0:
@@ -168,38 +249,56 @@ func _build_buildings() -> void:
 		for i in 2:
 			var side := -1.0 if i == 0 else 1.0
 			var x := side * (ROAD_HALF_WIDTH + FOOTPATH + depth * 0.5)
-			var colour: Color = colours[_rng.randi() % colours.size()]
-			colour = colour.darkened(_rng.randf_range(0.0, 0.18))
-			_box(city, Vector3(depth, height, width), Vector3(x, height * 0.5 - 0.2, z + width * 0.5), colour, "Block")
+			var near_x := side * (ROAD_HALF_WIDTH + FOOTPATH)
+			var centre_z := z + width * 0.5
+			var colour: Color = walls[_rng.randi() % walls.size()]
+			colour = colour.darkened(_rng.randf_range(0.0, 0.12))
+
+			# Main mass, then a whitewashed parapet so the roofline has an edge.
+			_box(city, Vector3(depth, height, width), Vector3(x, height * 0.5 - 0.2, centre_z), colour, "Block")
+			trim.add(Vector3(depth + 0.36, 0.42, width + 0.36), Vector3(x, height - 0.05, centre_z), Palette.WHITEWASH.darkened(0.30))
+
+			# Street level: a rolled-down shutter, its lintel and a lit sign band.
+			var shutter_colour: Color = shutter_colours[_rng.randi() % shutter_colours.size()]
+			shopfront.add(Vector3(0.14, 2.0, width * 0.66), Vector3(near_x + side * 0.05, 1.35, centre_z), shutter_colour)
+			shopfront.add(Vector3(0.14, 0.20, width * 0.72), Vector3(near_x + side * 0.06, 2.45, centre_z), Palette.WHITEWASH.darkened(0.18))
+			if _rng.randf() < 0.7:
+				signs.add(Vector3(0.12, 0.52, width * 0.5), Vector3(near_x + side * 0.07, 2.90, centre_z), Palette.MARIGOLD_NEON.darkened(_rng.randf_range(0.0, 0.12)))
 			# Awning over the footpath — the market's ceiling.
-			_box(city, Vector3(1.7, 0.12, width * 0.72), Vector3(side * (ROAD_HALF_WIDTH + FOOTPATH - 0.9), 3.1, z + width * 0.5), Palette.SUNSET_ORANGE.darkened(_rng.randf_range(0.0, 0.25)), "Awning")
-			if _rng.randf() < 0.6:
-				_box(city, Vector3(0.12, 0.9, width * 0.55), Vector3(side * (ROAD_HALF_WIDTH + FOOTPATH - 0.1), _rng.randf_range(3.8, 5.6), z + width * 0.5), Palette.MARIGOLD_NEON, "Sign", true)
+			shopfront.add(Vector3(1.7, 0.12, width * 0.72), Vector3(side * (ROAD_HALF_WIDTH + FOOTPATH - 0.9), 3.25, centre_z), Palette.SUNSET_ORANGE.darkened(_rng.randf_range(0.0, 0.25)))
+
 			# Windows on the road-facing wall; some are lit.
-			var near_x := side * (ROAD_HALF_WIDTH + FOOTPATH + 0.06)
 			var floors := mini(int(height / 3.2), 5)
 			var cols := mini(int(width / 2.6), 4)
 			for fy in floors:
 				for cx in cols:
-					var wy := 2.2 + fy * 3.2
+					var wy := 4.1 + fy * 3.2
 					if wy > height - 1.0:
 						continue
 					var wz := z + 1.3 + cx * 2.6
-					if _rng.randf() < 0.45:
-						var lit := _box(city, Vector3(0.10, 1.1, 1.2), Vector3(near_x, wy, wz), Palette.MARIGOLD_NEON, "Window", true)
-						lit.material_override = Palette.emissive(Color(1.0, 0.85, 0.55), 1.2)
+					var window_pos := Vector3(near_x + side * 0.04, wy, wz)
+					if _rng.randf() < 0.35:
+						windows_lit.add(Vector3(0.10, 1.15, 1.25), window_pos, Color(1.0, 0.82, 0.52).darkened(_rng.randf_range(0.0, 0.18)))
 					else:
-						_box(city, Vector3(0.10, 1.1, 1.2), Vector3(near_x, wy, wz), Color(0.10, 0.13, 0.18), "Window")
+						windows_dark.add(Vector3(0.10, 1.15, 1.25), window_pos, Color(0.09, 0.12, 0.17))
+					# Lintel above each window: cheap detail that reads as architecture.
+					trim.add(Vector3(0.10, 0.10, 1.44), Vector3(near_x + side * 0.06, wy + 0.64, wz), Palette.WHITEWASH.darkened(0.25))
+
 			# Balcony ledge + wall AC units.
 			if _rng.randf() < 0.5:
-				_box(city, Vector3(1.2, 0.12, width * 0.8), Vector3(side * (ROAD_HALF_WIDTH + FOOTPATH - 0.55), 3.6, z + width * 0.5), Palette.MONSOON_GREY.darkened(0.2), "Balcony")
+				trim.add(Vector3(1.2, 0.14, width * 0.8), Vector3(side * (ROAD_HALF_WIDTH + FOOTPATH - 0.55), 3.6, centre_z), Palette.MONSOON_GREY.darkened(0.28))
 			for ac in 2:
-				_box(city, Vector3(0.5, 0.4, 0.6), Vector3(near_x + side * 0.3, _rng.randf_range(4.0, maxf(4.5, height - 1.0)), z + _rng.randf_range(1.0, maxf(1.5, width - 1.0))), Palette.WHITEWASH.darkened(0.12), "AC")
+				trim.add(Vector3(0.5, 0.4, 0.6), Vector3(near_x + side * 0.3, _rng.randf_range(4.4, maxf(4.8, height - 1.0)), z + _rng.randf_range(1.0, maxf(1.5, width - 1.0))), Palette.WHITEWASH.darkened(0.12))
 			# Rooftop water tank.
 			if _rng.randf() < 0.4:
-				var tank_x := side * (ROAD_HALF_WIDTH + FOOTPATH + depth * 0.5)
-				_box(city, Vector3(1.4, 1.4, 1.4), Vector3(tank_x, height + 0.5, z + width * 0.5), Palette.DEEP_SHADOW, "Tank")
+				trim.add(Vector3(1.4, 1.4, 1.4), Vector3(x, height + 0.6, centre_z), Palette.DEEP_SHADOW.lightened(0.08))
 		z += width + _rng.randf_range(0.5, 2.0)
+
+	windows_dark.flush(city, "WindowsDark")
+	windows_lit.flush(city, "WindowsLit", true)
+	trim.flush(city, "Trim")
+	shopfront.flush(city, "Shopfront")
+	signs.flush(city, "Signs", true)
 
 	var label := Label3D.new()
 	label.name = "StreetSign"
@@ -292,7 +391,7 @@ func _build_cast() -> void:
 func _build_camera() -> void:
 	_camera = Camera3D.new()
 	_camera.name = "Camera3D"
-	_camera.fov = 68.0
+	_camera.fov = 62.0
 	_camera.near = 0.1
 	_camera.far = 220.0
 	_camera.current = true
