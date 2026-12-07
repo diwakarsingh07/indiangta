@@ -1,0 +1,74 @@
+name: Build Windows exe
+
+# Exports a single-file Windows build (`gully-pc.exe`, PCK embedded) and
+# attaches it to the run as the artifact "gully-pc-windows".
+# Builds on main and on the `pc-look` branch (which forces quality ULTRA),
+# and on demand. No secrets needed: the exe is unsigned.
+#
+# The store (itch/Steam) would want a code-signing certificate; this is an
+# unsigned debug-style build for the team to run locally.
+
+on:
+  push:
+    branches: [main, pc-look]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.4-stable
+  GODOT_VERSION_DIR: 4.4.stable
+
+jobs:
+  windows:
+    name: Export Windows exe
+    runs-on: ubuntu-latest
+    steps:
+      # The repo is stored in Git's SHA-256 object format, so actions/checkout
+      # cannot be used (it runs a SHA-1 `git init` and then fails).
+      - name: Checkout (SHA-256 repository)
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          git init --object-format=sha256 .
+          git remote add origin https://github.com/diwakarsingh07/indiangta.git
+          ref="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          git fetch --no-tags --depth=1 origin "$ref"
+          git checkout -f FETCH_HEAD
+          git log --oneline -1
+
+      - name: Data gate
+        run: ./tools/check.sh --strict
+
+      - name: Install Godot and export templates
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o /tmp/godot.zip "${base}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv "/tmp/godot/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
+          chmod +x "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+          curl -fsSL -o /tmp/templates.tpz "${base}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          mkdir -p "$HOME/.local/share/godot/export_templates"
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates "$HOME/.local/share/godot/export_templates/${GODOT_VERSION_DIR}"
+
+      - name: Import project
+        run: godot --headless --path . --editor --quit || true
+
+      - name: Export exe
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          godot --headless --path . --export-release "Windows Desktop" build/gully-pc.exe
+          test -f build/gully-pc.exe
+          ls -lh build/gully-pc.exe
+
+      - name: Upload exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: gully-pc-windows
+          path: build/gully-pc.exe
+          if-no-files-found: error

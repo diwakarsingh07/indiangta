@@ -112,3 +112,148 @@ spent on a look the shipping build cannot reproduce.
 **Why:** dependency weight on a 150 MB install and a 2 GB RAM floor is a hard
 budget, and guardrail 6 requires sign-off for anything over ~50 MB. Revisit only
 with a written proposal.
+
+## DD-008 — Quality tiers: one scene, LOW / HIGH / ULTRA
+**Status:** accepted M0
+**Decision:** every setting that differs between a phone and a PC build lives in
+`scripts/art/quality.gd` (`Quality.current()` / `Quality.apply()`), not in the
+scene. Three tiers, selected at runtime:
+
+| Tier | Where | Shadows | AA | Post |
+| --- | --- | --- | --- | --- |
+| **LOW** | Android (mobile renderer) — unchanged from DD-007 | 2048, 2 splits, 90 m | off | SSAO off |
+| **HIGH** | desktop default | 4096, 4 splits, 130 m | MSAA 2x | + SSAO |
+| **ULTRA** | the `pc-look` branch (`FORCE_TIER = "ultra"`) | 4096, 4 splits, 150 m | MSAA 4x | + SSAO, SSIL, volumetric smog |
+
+`godot -- --quality=low|high|ultra` overrides the default on any build, so one
+exe can be compared side by side without a rebuild. Every effect is gated on
+`RenderingServer.get_current_rendering_method() == "forward_plus"` — the exact
+bug DD-007 had to undo was enabling an effect the shipping renderer ignores.
+
+**Why not just switch the project to PC:** the game is Android-first (spec
+target: API 26+, 2 GB RAM, 60 fps mid-range). A PC-only build would drop that
+market; a tier system keeps the phone path byte-for-byte what it is today and
+uses the extra headroom only where a GPU can pay for it. The Windows exe is a
+**side deliverable** for review and comparison, not a platform pivot.
+
+**Windows build:** `export_presets.cfg` preset `Windows Desktop` (x86_64, PCK
+embedded → one `gully-pc.exe`, unsigned, `modify_resources` off so it exports on
+Linux CI). `.github/workflows/build-pc.yml` builds it on `main` and `pc-look`
+and attaches the artifact `gully-pc-windows`.
+
+**What is deliberately still off:**
+- **No SDFGI/VoxelGI.** Bounce light on untextured, MultiMesh-batched placeholder
+  boxes gives blotches, not a look; real GI belongs with the M1 Blender kit and
+  baked lightmaps (the art style guide already forbids the PBR pipeline that
+  makes SDFGI worth its cost).
+- **No SSR.** Every `Palette.flat()` material is `SPECULAR_DISABLED`, so there is
+  nothing for screen-space reflections to reflect yet. It becomes worth it when
+  wet asphalt gets its own material at M1.
+- **No resolution scaling / TAA yet** — those need frame pacing measured on a
+  real GPU, which this workspace does not have.
+
+**Risk:** the HIGH/ULTRA values are chosen from engine defaults and budget
+reasoning, **not from a rendered frame** — no GPU/display exists in this
+workspace, so nothing above LOW has been seen. If ULTRA looks milky, the knob is
+`volumetric_fog_density` (0.004); if corners look dirty, `ssao_intensity` (2.0).
+
+## DD-009 — Art kit: 75 Polyfork GLBs, instanced through one batcher
+**Status:** accepted M0 (supersedes DD-005's placeholder boxes for the lane's
+dressing; the generated ground and road stay)
+
+**Decision:** the test street is dressed from 75 low-poly GLB models
+(`assets/models/`, 13.4 MB, 97,272 triangles) pulled from the Polyfork
+catalogue under **CC BY 4.0** (`assets/models/ATTRIBUTION.md`). Every model is
+static and instanced through `ModelBatch`, so N copies cost one draw call per
+model surface, not per object. Placement lives in `scripts/world/street_kit.gd`
+and is seeded like the rest of the lane.
+
+**Why:** DD-005's boxes proved the pipeline, but "graphics bekar" is the
+recurring feedback and untextured cubes cannot answer it. The kit gives real
+silhouettes — shopfronts, tenements, carts, bins, hoardings, water tanks,
+auto-rickshaw-era street furniture — at 1.5–4k triangles per building and
+130–1000 per prop, which is inside the art style guide's budget.
+
+**How it is drawn:**
+- `ModelKit` (`scripts/art/model_kit.gd`) loads each GLB once, splits
+  multi-surface meshes into single-surface parts and caches the model AABB.
+- `ModelBatch` (`scripts/art/model_batch.gd`) collects placements and flushes
+  them as `MultiMeshInstance3D`, one per model surface, with the model's own
+  material. Buildings cast shadows; props do not (a 40 cm bin's shadow is not
+  worth a shadow-map render).
+- Rigged models (cow, dog, pigeon) are flagged `RIG` and spawned as normal
+  scenes — a MultiMesh bakes skinning away.
+
+**Measured (headless, `test_street.tscn`, 120 frames):**
+- 75 / 75 kit models placed — 31 buildings, 12 vehicles, 56 props, 9 trees,
+  4 lamp models + 3 animals.
+- **207 draw calls** for the dressed street, against **417** for the
+  pre-DD-007 box street and ~186 mesh nodes after DD-007.
+- 469 scene nodes, 0 errors, 0 warnings, `tools/check.sh --strict` clean.
+
+**Not verified:** no GPU or display exists in this workspace, so the street has
+never been rendered. The numbers above are node and batch accounting, not
+frame time. The first device screenshot after this lands is the real gate, and
+the knobs are the vehicle/prop spacing in `street_kit.gd` and the kit's
+shadow flag.
+
+**Budget note:** 13.4 MB of models in the APK, on a 150 MB install budget. The
+kit is imported once and exported as `.scn`, so the shipped size is close to
+the source GLB size.
+
+**Rejected sources (checked, not used):**
+- `s010s/lowpoly-vault` — 19 GB clone, AI-generated Blender output, no curated
+  street set; the parts overlap what Polyfork already gives at a fraction of
+  the size.
+- `bewilderbug/lowpolycoop` — CC BY 2.5 but **.blend only** (525 blobs, zero
+  .glb); converting needs Blender in the build chain, which this repo does not
+  have.
+- `mehulkapadia5/open-theft-auto` — MIT, but a Godot **4.7** project (pinned
+  engine is 4.4, DD-001); importing it would upgrade the engine as a side
+  effect.
+- `Faizankhan17623/OpenCity`, `kblood/OpenCity` — three.js browser games; not
+  compatible with a Godot mobile build.
+
+## DD-010 — Two-slot firearms: dual pistols + one primary, no launchers
+**Status:** accepted (M0/M1 vertical slice)
+
+**Decision:** the player carries exactly two slots: a **sidearm worn in both
+hands** (two pistol models, alternating muzzles) and **one primary** big weapon.
+There is no launcher or RPG in the pack. Art comes from
+[fc-weapons](https://github.com/zees-games/fc-weapons) (MIT code, CC0 models:
+pistol 495 KB, SMG 2.8 MB, contract "origin on the grip, muzzle toward -Z,
+metres"). Behaviour is `scripts/gameplay/weapon_system.gd`, shaped after
+[Jeh3no/Godot-simple-FPS-weapon-system](https://github.com/Jeh3no/Godot-simple-FPS-weapon-system)
+(MIT): a data definition drives fire timing, spread, hitscan, recoil, reload and
+a firing pose, instead of one script per gun.
+
+**Why not import either repo whole:** fc-weapons is a 970 MB addon that needs
+the `dot-weapon` dependency and its own first/third-person rig; Jeh3no's addon
+is first-person, scene-heavy (3.7 MB player scene) and brings its own player,
+HUD and state machine. Neither fits a third-person phone build, so the models
+and the *ideas* are used and the code is ours.
+
+**Why no launcher:** a phone sandbox at this stage cannot afford explosive
+physics, screen-filling VFX and the readability problems that come with them;
+the loadout also has to stay believable for a Delhi street game. Both pistols
+are the fantasy (dual wield), the SMG is the one "big" weapon.
+
+**Rules:**
+- One shared mag per slot; dual pistols fire alternating muzzles and share the
+  12-round magazine (displayed `12 + 12`), reserve is shared too.
+- Hitscan from the camera through the crosshair, `range` and `spread` in
+  `data/weapons.json`; recoil is the same code path as a thumb flick so it goes
+  through the camera's smoothing.
+- Empty magazine auto-reloads; `R` / RELOAD can start it early; `Q` / SWAP
+  changes slot.
+- `damageable` group (crates) takes hits; five crates sit on the footpath and
+  pay ₹ when they break.
+
+**Verified headless** (`tools/verify_weapons.gd`, 12 checks, all pass): start on
+the pistol, 12+12, one tap = one round, a hitscan shot took a crate from 60 to
+38 health, reload refilled, swap reached the SMG, full-auto held fire, two
+slots only.
+
+**Not verified:** nothing here has been rendered — no GPU in this workspace —
+so muzzle placement, the combat stance and the tracer look are unchecked.
+

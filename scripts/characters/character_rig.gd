@@ -52,6 +52,7 @@ var _knees: Array[Node3D] = []
 var _ankles: Array[Node3D] = []
 var _arms: Array[Node3D] = []
 var _elbows: Array[Node3D] = []
+var _hands: Array[Node3D] = []
 
 var _chest_base := Vector3.ZERO
 var _seat_base := Vector3.ZERO
@@ -60,6 +61,10 @@ var _head_base := Vector3.ZERO
 var _speed := 0.0
 var _airborne := false
 var _air_blend := 0.0
+var _attack_p := -1.0
+var _combat := false
+var _combat_blend := 0.0
+var _kick := 0.0
 var _cur_speed := 0.0
 var _phase := 0.0
 var _t := 0.0
@@ -167,9 +172,11 @@ func build(d: CharacterDef) -> void:
 		else:
 			_box(Vector3(d.arm_m, upper_h, d.arm_m), Vector3(0, -upper_h * 0.5, 0), d.shirt, "upper_arm", shoulder)
 		_box(Vector3(d.arm_m * 0.86, fore_h, d.arm_m * 0.86), Vector3(0, -fore_h * 0.5, 0), d.skin, "forearm", elbow)
-		_box(Vector3(d.arm_m * 0.78, hand_h, d.arm_m * 0.78), Vector3(0, -(fore_h + hand_h * 0.5), 0), d.skin.darkened(0.04), "hand", elbow)
+		var hand := _node("Hand%s" % ("L" if i == 0 else "R"), Vector3(0, -fore_h, 0), elbow)
+		_box(Vector3(d.arm_m * 0.78, hand_h, d.arm_m * 0.78), Vector3(0, -hand_h * 0.5, 0), d.skin.darkened(0.04), "hand", hand)
 		_arms.append(shoulder)
 		_elbows.append(elbow)
+		_hands.append(hand)
 
 	# --- head, face, hair ------------------------------------------------
 	_box(Vector3(head_w, head_w * 1.16, head_w * 1.0), Vector3.ZERO, d.skin, "head", _head)
@@ -261,6 +268,28 @@ func set_moving(moving: bool) -> void:
 	set_locomotion(WALK_SPEED if moving else 0.0)
 
 
+## Hand pivot for the held weapon (0 = left, 1 = right).
+func hand_node(side: int) -> Node3D:
+	if _hands.is_empty():
+		return null
+	return _hands[clampi(side, 0, _hands.size() - 1)]
+
+
+## Swing progress 0..1, or negative to hand the arm back to the walk cycle.
+func set_attack(progress: float) -> void:
+	_attack_p = progress
+
+
+## Combat stance (both arms up, barrels level) while a firearm is equipped.
+func set_combat(value: bool) -> void:
+	_combat = value
+
+
+## Small arm kick on each shot, so firing reads even from behind the character.
+func kick(amount: float) -> void:
+	_kick = maxf(_kick, amount)
+
+
 func _process(delta: float) -> void:
 	if _legs.is_empty():
 		return
@@ -350,6 +379,38 @@ func _process(delta: float) -> void:
 		_elbows[1].rotation.x = lerp(_elbows[1].rotation.x, deg_to_rad(-58.0), b)
 		_arms[0].rotation.z = lerp(_arms[0].rotation.z, deg_to_rad(26.0), b)
 		_arms[1].rotation.z = lerp(_arms[1].rotation.z, deg_to_rad(-26.0), b)
+
+	# Combat stance: arms up and guns level. The hand pivots counter-rotate the
+	# shoulder+elbow pitch, otherwise the barrel points at the sky.
+	_combat_blend = move_toward(_combat_blend, 1.0 if _combat else 0.0, delta * 8.0)
+	if _combat_blend > 0.001 and _hands.size() >= 2:
+		var cb := _combat_blend
+		_arms[0].rotation.x = lerp(_arms[0].rotation.x, deg_to_rad(-58.0), cb)
+		_arms[0].rotation.z = lerp(_arms[0].rotation.z, deg_to_rad(20.0), cb)
+		_elbows[0].rotation.x = lerp(_elbows[0].rotation.x, deg_to_rad(-46.0), cb)
+		_hands[0].rotation.x = lerp(_hands[0].rotation.x, deg_to_rad(104.0), cb)
+		_arms[1].rotation.x = lerp(_arms[1].rotation.x, deg_to_rad(-70.0), cb)
+		_arms[1].rotation.z = lerp(_arms[1].rotation.z, deg_to_rad(-6.0), cb)
+		_elbows[1].rotation.x = lerp(_elbows[1].rotation.x, deg_to_rad(-26.0), cb)
+		_hands[1].rotation.x = lerp(_hands[1].rotation.x, deg_to_rad(96.0), cb)
+		_kick = move_toward(_kick, 0.0, delta * 0.45)
+		_arms[1].rotation.x -= _kick
+
+	# Weapon swing overrides the right arm: wind up behind, strike through,
+	# recover. Released the moment the pack sets the progress negative.
+	if _attack_p >= 0.0:
+		var t := clampf(_attack_p, 0.0, 1.0)
+		var angle: float
+		if t < 0.30:
+			angle = lerpf(0.0, -105.0, t / 0.30)
+		elif t < 0.55:
+			angle = lerpf(-105.0, 48.0, (t - 0.30) / 0.25)
+		else:
+			angle = lerpf(48.0, 0.0, (t - 0.55) / 0.45)
+		_arms[1].rotation.x = deg_to_rad(angle)
+		_arms[1].rotation.z = deg_to_rad(-10.0)
+		_elbows[1].rotation.x = deg_to_rad(-20.0 - 35.0 * sin(t * PI))
+		_spine.rotation.y += deg_to_rad(-18.0 * sin(t * PI))
 
 	# Hair trails the bob and the sway, then overshoots and settles. Longer
 	# styles (bun, ponytail) are built on the same pivot, so they swing more.

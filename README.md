@@ -4,8 +4,9 @@ A stylized, low-poly open-world game for Android, set in a fictional Delhi.
 Drive, walk, fight, run from the cops and climb from courier kid to owner of the
 city's delivery economy.
 
-**Current state: M0 — foundations.** One 150 m test street made of placeholder
-boxes, a free-look inspection camera and an on-device performance HUD.
+**Current state: M0 — foundations.** One 150 m test street dressed with a
+75-model low-poly art kit, a free-look inspection camera and an on-device
+performance HUD.
 
 ---
 
@@ -17,7 +18,7 @@ boxes, a free-look inspection camera and an on-device performance HUD.
 | Renderer | Forward+ on desktop, **Mobile** renderer in the Android export preset |
 | Language | GDScript |
 | Missions | JSON data interpreted by one runtime (`data/missions/`) |
-| 3D | Blender, against `docs/ART_STYLE_GUIDE.md` |
+| 3D | Blender + a 75-model Polyfork GLB kit (`assets/models/`, CC BY 4.0) |
 | Target | Android API 26+, 2 GB RAM floor, 60 fps mid-range |
 
 ## Opening the project
@@ -41,6 +42,38 @@ this workspace can catch broken data without an engine install.
 Validates the mission schema, every mission file, contact/district references
 and project.godot sanity. Add `--strict` in CI to fail on warnings.
 
+## Controls
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Move | WASD / arrows | left stick (push to the rim to sprint) |
+| Look | drag with the left mouse button | drag anywhere off the stick |
+| Jump | Space (via HUD JUMP) | JUMP button |
+| Fire | F | FIRE (hold for the SMG's full-auto) |
+| Reload | R | RELOAD |
+| Swap weapon | Q | SWAP |
+| Enter / exit car | E | E button |
+| Character swap | 1 / 2 / Tab | name buttons |
+
+Weapons are two slots: **dual pistols** and **one SMG**. Art is fc-weapons
+(MIT code, CC0 models — `assets/weapons/`), behaviour follows Jeh3no's
+Godot-simple-FPS-weapon-system (MIT); see `DESIGN_DECISIONS.md` DD-010.
+
+## Art kit
+
+`assets/models/` holds 75 low-poly GLB models (12 buildings, 12 vehicles, 48
+street props, 3 rigged animals) from the [Polyfork](https://polyfork.dev)
+catalogue under CC BY 4.0 — see `assets/models/ATTRIBUTION.md`, which the
+licence requires you keep. `assets/models/manifest.json` is the list the game
+reads.
+
+The scene never instances a GLB directly. `ModelKit` loads each one once,
+`ModelBatch` draws repeated copies as MultiMeshes, and `StreetKit` places them.
+To add a model: drop the `.glb` into the matching folder, add its entry to
+`manifest.json`, and put its id in one of the lists in
+`scripts/world/street_kit.gd`. The lane is seeded, so every device shows the
+same street.
+
 ## Building and installing on a phone
 
 ```bash
@@ -63,6 +96,27 @@ run **Actions → Build Android APK → Run workflow**), wait for the green chec
 then download **`gully-debug-apk`** from the run's *Artifacts* section and
 install it with `adb install -r gully-debug.apk`. No secrets or keystores need
 to be configured.
+
+### Building the Windows exe (PC look)
+
+The game is Android-first, but the same project exports a Windows build for
+review and for comparing the higher quality tiers (`DESIGN_DECISIONS.md` DD-008).
+
+`.github/workflows/build-pc.yml` builds it in CI on every push to `main` and to
+the **`pc-look`** branch, plus on demand. Download **`gully-pc-windows`** from the
+run's *Artifacts* section — it is a single unsigned `gully-pc.exe` (PCK
+embedded), so no installer and no extra files.
+
+Quality is a runtime tier, not a separate project:
+
+```bash
+gully-pc.exe --quality=high     # desktop default: SSAO, 4k shadows, MSAA 2x
+gully-pc.exe --quality=ultra    # + SSIL, volumetric smog, MSAA 4x
+gully-pc.exe --quality=low      # exactly what the phone build renders
+```
+
+The `pc-look` branch ships with `FORCE_TIER = "ultra"`, so the exe from that
+branch is ULTRA by default. Phone builds are unaffected either way.
 
 ## Characters
 

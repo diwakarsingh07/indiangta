@@ -2,7 +2,7 @@ extends Node
 ## Global runtime singleton: build identity, scene routing, debug flags.
 ## Keep it small — state lives here, gameplay does not.
 
-const BUILD_VERSION := "0.1.0-m0"
+const BUILD_VERSION := "0.1.0"
 const PROJECT_NAME := "Gully"
 
 ## Performance HUD (scripts/debug/perf_hud.gd) starts on for debug builds and

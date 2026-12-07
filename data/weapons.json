@@ -1,0 +1,44 @@
+{
+  "version": 2,
+  "note": "Two slots only: SIDEARM is carried in both hands (dual pistols), PRIMARY is the one big weapon. Muzzle points down -Z, model origin sits on the grip (fc-weapons contract). rpm is rounds per minute, mag/reserve are rounds, spread is degrees, recoil is degrees of camera kick.",
+  "slots": [
+    {
+      "id": "pistol",
+      "slot": "sidearm",
+      "name": "Pistol",
+      "hindi": "पिस्तौल",
+      "model": "res://assets/weapons/pistol.glb",
+      "dual": true,
+      "auto": false,
+      "damage": 22.0,
+      "rpm": 320.0,
+      "mag": 12,
+      "reserve": 96,
+      "reload": 1.1,
+      "spread": 1.1,
+      "recoil": 1.5,
+      "range": 55.0,
+      "scale": 1.0,
+      "hand": [0, 1]
+    },
+    {
+      "id": "smg",
+      "slot": "primary",
+      "name": "SMG",
+      "hindi": "एसएमजी",
+      "model": "res://assets/weapons/smg.glb",
+      "dual": false,
+      "auto": true,
+      "damage": 13.0,
+      "rpm": 720.0,
+      "mag": 30,
+      "reserve": 150,
+      "reload": 1.7,
+      "spread": 2.0,
+      "recoil": 0.9,
+      "range": 80.0,
+      "scale": 1.0,
+      "hand": [1]
+    }
+  ]
+}

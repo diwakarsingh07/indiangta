@@ -21,6 +21,12 @@ var _phone_open := false
 var _phone_ui: Control
 var _money_label: Label
 var _wanted_label: Label
+var _ammo_label: Label
+var _weapon_label: Label
+var _fire_btn: Button
+var _reload_btn: Button
+var _switch_btn: Button
+var _crosshair: Label
 
 func _ready() -> void:
 	layer = 50
@@ -32,6 +38,7 @@ func _ready() -> void:
 	_build_joystick()
 	_build_stats()
 	_build_mission()
+	_build_combat()
 
 func _build_health() -> void:
 	var root := MarginContainer.new()
@@ -163,6 +170,135 @@ func _make_action_button(glyph: String, tooltip: String, top: int) -> Button:
 	b.add_theme_font_size_override("font_size", 20 if glyph.length() <= 2 else 12)
 	return b
 
+func _build_combat() -> void:
+	# Crosshair: the fire button is a raycast from the camera centre, so the
+	# player needs to see where that centre is.
+	_crosshair = Label.new()
+	_crosshair.name = "Crosshair"
+	_crosshair.text = "+"
+	_crosshair.set_anchors_preset(Control.PRESET_CENTER)
+	_crosshair.offset_left = -14
+	_crosshair.offset_top = -22
+	_crosshair.offset_right = 14
+	_crosshair.offset_bottom = 22
+	_crosshair.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_crosshair.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_crosshair.add_theme_font_size_override("font_size", 26)
+	_crosshair.add_theme_color_override("font_color", Color(1, 1, 1, 0.75))
+	_crosshair.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_crosshair.add_theme_constant_override("outline_size", 4)
+	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_crosshair)
+
+	_weapon_label = Label.new()
+	_weapon_label.name = "WeaponName"
+	_weapon_label.text = "PISTOL ×2"
+	_weapon_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_weapon_label.offset_left = -232
+	_weapon_label.offset_top = -250
+	_weapon_label.offset_right = -24
+	_weapon_label.offset_bottom = -222
+	_weapon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_weapon_label.add_theme_font_size_override("font_size", 13)
+	_weapon_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
+	_weapon_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_weapon_label.add_theme_constant_override("outline_size", 3)
+	_weapon_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_weapon_label)
+
+	_ammo_label = Label.new()
+	_ammo_label.name = "Ammo"
+	_ammo_label.text = "12 + 12  |  96"
+	_ammo_label.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_ammo_label.offset_left = -232
+	_ammo_label.offset_top = -222
+	_ammo_label.offset_right = -24
+	_ammo_label.offset_bottom = -192
+	_ammo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ammo_label.add_theme_font_size_override("font_size", 18)
+	_ammo_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
+	_ammo_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_ammo_label.add_theme_constant_override("outline_size", 4)
+	_ammo_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_ammo_label)
+
+	_fire_btn = Button.new()
+	_fire_btn.name = "FireButton"
+	_fire_btn.text = "FIRE"
+	_fire_btn.custom_minimum_size = Vector2(96, 96)
+	_fire_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_fire_btn.offset_left = -120
+	_fire_btn.offset_top = -216
+	_fire_btn.offset_right = -24
+	_fire_btn.offset_bottom = -120
+	_fire_btn.add_theme_font_size_override("font_size", 15)
+	var fire_sb := StyleBoxFlat.new()
+	fire_sb.bg_color = Color(0.55, 0.12, 0.10, 0.92)
+	fire_sb.border_color = Color(1.0, 0.55, 0.30, 0.9)
+	fire_sb.border_width_left = 2
+	fire_sb.border_width_top = 2
+	fire_sb.border_width_right = 2
+	fire_sb.border_width_bottom = 2
+	fire_sb.corner_radius_top_left = 48
+	fire_sb.corner_radius_top_right = 48
+	fire_sb.corner_radius_bottom_left = 48
+	fire_sb.corner_radius_bottom_right = 48
+	_fire_btn.add_theme_stylebox_override("normal", fire_sb)
+	var fire_press := fire_sb.duplicate()
+	fire_press.bg_color = Color(0.80, 0.25, 0.15, 0.95)
+	_fire_btn.add_theme_stylebox_override("pressed", fire_press)
+	_fire_btn.button_down.connect(_on_fire_down)
+	_fire_btn.button_up.connect(_on_fire_up)
+	add_child(_fire_btn)
+
+	_reload_btn = _make_action_button("RELOAD", "Reload", -216)
+	_reload_btn.offset_left = -200
+	_reload_btn.offset_right = -128
+	_reload_btn.add_theme_font_size_override("font_size", 10)
+	_reload_btn.pressed.connect(_on_reload)
+	add_child(_reload_btn)
+
+	_switch_btn = _make_action_button("SWAP", "Switch weapon", -120)
+	_switch_btn.offset_left = -200
+	_switch_btn.offset_right = -128
+	_switch_btn.add_theme_font_size_override("font_size", 11)
+	_switch_btn.pressed.connect(_on_switch)
+	add_child(_switch_btn)
+
+
+func _on_fire_down() -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	if player and player.has_method("fire_weapon"):
+		player.fire_weapon()
+
+
+func _on_fire_up() -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	if player and player.has_method("release_trigger"):
+		player.release_trigger()
+
+
+func _on_reload() -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	if player and player.has_method("reload_weapon"):
+		player.reload_weapon()
+
+
+func _on_switch() -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	if player and player.has_method("switch_weapon"):
+		player.switch_weapon()
+		if _weapon_label:
+			_weapon_label.text = _weapon_text(player)
+
+
+func _weapon_text(player: Node) -> String:
+	var name: String = player.weapon_name()
+	if name == "Pistol":
+		return "PISTOL ×2"
+	return name.to_upper()
+
+
 func _build_mission() -> void:
 	_mission_label = Label.new()
 	_mission_label.name = "MissionObjective"
@@ -232,6 +368,14 @@ func _process(_delta: float) -> void:
 		var grounded: bool = player.is_grounded()
 		_jump_btn.disabled = not grounded
 		_jump_btn.modulate = Color(1, 1, 1, 1) if grounded else Color(1, 1, 1, 0.45)
+
+	# Live ammo / weapon readout.
+	if _ammo_label and player and player.has_method("ammo_text"):
+		_ammo_label.text = player.ammo_text()
+	if _weapon_label and player and player.has_method("weapon_name"):
+		_weapon_label.text = _weapon_text(player)
+		var reloading: bool = player.has_method("is_reloading") and player.is_reloading()
+		_reload_btn.disabled = reloading if _reload_btn else false
 
 	# The E button only lights up when there is actually something to interact
 	# with, and says EXIT while driving, so it is not a dead button any more.
