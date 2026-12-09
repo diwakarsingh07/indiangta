@@ -3,6 +3,12 @@
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions are
 `MAJOR.MILESTONE.BUILD`; every milestone gate is tagged.
 
+## [Unreleased]
+
+### Added
+- `docs/ASSET_SOURCES.md` — audit of every asset link sent for the project (licence, format, triangle/material budget, verdict).
+- `DESIGN_DECISIONS.md` DD-011 — rule that a new art source is accepted only when the model licence, the import format and the budgets all pass.
+
 ## [0.1.0] — 2026-12-07 — First playable release
 
 ### Added

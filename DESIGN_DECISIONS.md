@@ -257,3 +257,32 @@ slots only.
 **Not verified:** nothing here has been rendered — no GPU in this workspace —
 so muzzle placement, the combat stance and the tracer look are unchecked.
 
+---
+
+## DD-011 — New art links are audited, none of the eight are shippable (2026-12-09)
+
+**Context:** a set of eight asset links was sent to add vehicles and NPCs:
+`cartesians/map3d`, `domlysz/BlenderGIS`, `olatunde85/3d-gen`,
+`moizahmad418/aventador-3d-configurator`, `five-m/Vehicles`,
+`nanos-world/default-vehicles`, and two Sketchfab pages (cars, NPC).
+
+**Decision:** keep the existing 75-model Polyfork kit as the art base and take
+no file from these eight. Each link was checked for licence, format and budget
+(vehicle ≤ 1500 tris, one material per object, < 250k on-screen tris). Full
+table and numbers: `docs/ASSET_SOURCES.md`.
+
+**Reasons in short:**
+- `map3d` (real URL is `cartesiancs/map3d`) is an OSM→GLB *tool*, not art.
+- `BlenderGIS` is a GPL-3.0 Blender addon, tool only, no models.
+- `3d-gen` ships no model files; output needs their web studio and is realistic.
+- `aventador` code is MIT but the car came from `tf3dm.com` (no redistribution
+  right), and it is 216,526 tris / 21 materials / 7 textures — ~87 % of the whole
+  frame triangle budget for one parked car.
+- `five-m/Vehicles` is GTA V `.yft/.ytd` — Rockstar IP, no glTF.
+- `nanos-world/default-vehicles` holds only Lua/TOML; models are on their workshop.
+- Sketchfab needs a login per download and the licence differs per model.
+
+**Rule:** a new link is accepted only when the *model file* licence is clear,
+the format imports into Godot, and the budget passes. Record it in
+`docs/ASSET_SOURCES.md` before the file goes into `assets/`.
+
