@@ -19,7 +19,7 @@ performance HUD.
 | Language | GDScript |
 | Missions | JSON data interpreted by one runtime (`data/missions/`) |
 | 3D | Blender + a 75-model Polyfork GLB kit (`assets/models/`, CC BY 4.0) |
-| Target | Android API 26+, 2 GB RAM floor, 60 fps mid-range |
+| Target | Android API 26+, 8 GB RAM target / 6 GB floor, 60 fps, install ≤ 10 GB (DD-012) |
 
 ## Opening the project
 

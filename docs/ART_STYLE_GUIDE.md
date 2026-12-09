@@ -3,9 +3,10 @@
 Stylized low poly, flat-ish shading, strong warm lighting. If a decision trades
 silhouette clarity or frame time for surface detail, the detail loses.
 
-Never: photoreal textures, normal maps doing real work, PBR roughness/metalness
-texture sets, high-poly hero assets, screen-space effects we cannot afford on a
-mid-range phone.
+Never: photoreal textures, PBR roughness/metalness texture sets, hero assets
+over the tris budget below, or screen-space effects the frame budget cannot pay
+for on an 8 GB upper mid-range phone (DD-012). Normal maps are allowed on hero
+vehicles and landmark buildings only — nowhere else.
 
 ## Palette
 
@@ -60,10 +61,16 @@ real lights.
 - **One 2k atlas per district.** Base colour + emission only. Vertex colour is
   free and preferred for props and vehicles.
 - Flat or lightly smoothed normals. Hard edges everywhere a silhouette reads.
-- Tris: vehicle ≤ 1500, pedestrian ≤ 800, building kit piece ≤ 600, hand prop
-  ≤ 300, landmark hero ≤ 6000 (India Gate, Red Fort gate, Humayun's dome only).
-- Texture: 2k atlas per district, no normal maps on props, no alpha on anything
-  that is not a window, foliage or a decal.
+- Tris (DD-012, raised with the 10 GB / 8 GB RAM budget): vehicle LOD0 ≤ 25k
+  (LOD2 ≤ 3k), pedestrian ≤ 6k, building kit piece ≤ 4k, street prop ≤ 2k, hand
+  prop ≤ 3k, landmark hero ≤ 120k (India Gate, Red Fort gate, Humayun's dome
+  only), player ≤ 20k.
+- Texture: 4k atlas per district; single-asset texture up to 2k; normal maps on
+  hero vehicles and landmarks only; no alpha on anything that is not a window,
+  foliage or a decal.
+- File size: one vehicle ≤ 8 MB, one pedestrian ≤ 2 MB, one prop ≤ 1 MB, one
+  hero landmark ≤ 40 MB. Total installed stays under 10 GB
+  (`docs/PERFORMANCE_BUDGET.md`).
 
 ## Silhouette test
 Every vehicle, rickshaw and cop is rendered flat black at 64×64 px and at 10 m

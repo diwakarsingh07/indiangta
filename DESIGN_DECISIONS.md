@@ -286,3 +286,43 @@ table and numbers: `docs/ASSET_SOURCES.md`.
 the format imports into Godot, and the budget passes. Record it in
 `docs/ASSET_SOURCES.md` before the file goes into `assets/`.
 
+---
+
+## DD-012 — Target phone raised to 8 GB, install budget raised to 10 GB (2026-12-09)
+
+**Context:** the 2 GB floor was set in M0 when "runs on anything" was the goal.
+The art direction now needs more geometry and more texture than that floor
+allows, and the owner dropped the 2 GB target ("fuck 2gb phone").
+
+**Decision:**
+- **Device:** 2024-class upper mid-range Android, 8 GB RAM, Snapdragon 7 Gen 3 /
+  Adreno 720 class or better, Android 13+. 60 fps target, 30 fps floor on a 6 GB
+  Snapdragon 695-class phone. API 26+ still compiles, but a 2 GB phone is no
+  longer a gate.
+- **Install size:** ≤ **10 GB** total — base APK ≤ 800 MB, one asset pack per
+  district ≤ 1.2 GB, vehicle pack ≤ 1 GB, crowd pack ≤ 600 MB, audio ≤ 700 MB.
+- **Frame budgets move with the device, not with the size:** draw calls < 1000,
+  on-screen tris < 2.5M, process RAM < 5 GB, engine memory < 3 GB, district load
+  < 12 s.
+- **Per-asset:** vehicle ≤ 25k tris at LOD0 (≤ 3k at LOD2), pedestrian ≤ 6k,
+  building kit ≤ 4k, prop ≤ 2k, hero landmark ≤ 120k, 4k district atlas, normal
+  maps on hero vehicles and landmarks only.
+
+**Why the size budget and the frame budget are separate:** a 10 GB file costs
+nothing while it sits on flash. It costs frame time the moment it loads. So the
+large content ships as per-district packs that load on demand and unload on exit,
+and the scene that is loaded must still meet the frame table.
+
+**Cost we accept:** an 8 GB target drops low-end phones, which is a large part of
+the Indian market. The build keeps a `low` quality preset
+(`scripts/quality.gd`, `--quality=low`) so a 6 GB phone can still play at 30 fps.
+
+**Store note:** Google Play allows a 200 MB base module plus up to 4 GB of asset
+packs, so a 10 GB build ships as a direct download (APK + packs) from our own
+release page, not through Play, until the size comes down.
+
+**Consequences for old art:** the existing 75-model kit (vehicle ≈ 300–900 tris)
+is now far below the new limits. It stays, because batching it to 207 draw calls
+is still the cheapest way to draw a street. New hero cars can be an order of
+magnitude denser.
+

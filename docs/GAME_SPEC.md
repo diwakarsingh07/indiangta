@@ -4,8 +4,8 @@ Source of truth. Deviations are logged in `DESIGN_DECISIONS.md`, never by
 silently editing this file.
 
 ## Goal
-A stylized, low-poly 3D open-world game for Android at 60 fps on a mid-range
-phone, with:
+A stylized 3D open-world game for Android at 60 fps on an 8 GB upper mid-range
+phone (DD-012), with:
 
 - 6 districts of a Delhi-inspired city, ~2.5 km² total
 - 8 core systems: driving, on foot, combat, traffic, crowd, wanted level, economy, phone
@@ -30,12 +30,13 @@ phone, with:
   Pick in M0 and do not switch. → **Godot 4.4 chosen, see DD-001/DD-002.**
 - C# (Unity) or GDScript (Godot). Missions are data, not code.
 - Blender for all 3D, against one shared style guide.
-- Android first (API 26+), 2 GB RAM floor; iOS only after it ships.
+- Android first (API 26+), **8 GB RAM target, 6 GB floor**; iOS only after it ships.
 
 ## Art rules
-- One material per object; one 2k texture atlas per district; max 1.5k tris per
-  vehicle; max 800 tris per pedestrian.
-- Total asset budget ≤ 1.5 GB; install ≤ 150 MB using asset bundles.
+- One material per object; 4k texture atlas per district; max 25k tris per
+  vehicle (LOD0), max 6k tris per pedestrian.
+- **Install budget ≤ 10 GB**, delivered as a base APK plus per-district asset
+  packs loaded on demand (DD-012).
 - Baked sun + realtime sky + distance fog + per-district colour grade. Lighting is
   where the "good graphics" budget goes.
 - Palette: dust ochre, sunset orange, monsoon grey, marigold neon, Yamuna green.
@@ -91,8 +92,10 @@ acts; betrayal in act 2; the airport flight in act 3.
 Story cutscenes: in-engine camera moves plus phone dialogue. No mocapped animation.
 
 ## Performance gates (fail = stop and optimise)
-- 60 fps target, 30 fps floor on a 4-year-old mid-range Android.
-- Draw calls < 300, on-screen tris < 250k, RAM < 1.8 GB, load into a district < 8 s.
+- 60 fps target, 30 fps floor on a 6 GB Snapdragon 695-class Android.
+- Draw calls < 1000, on-screen tris < 2.5M, RAM < 5 GB, load into a district < 12 s.
+- Install size ≤ 10 GB, but size never buys frame time: the frame gates above
+  do not move when the size budget does.
 - Profile on a real low-end device at the end of every milestone. Emulator numbers don't count.
 
 ## Milestones
@@ -102,7 +105,7 @@ See `ROADMAP.md` for current state.
   pipeline, style guide, one test street. Gate: installs and runs on a phone.
 - **M1 (weeks 2–8) — VERTICAL SLICE.** One 150 m Chandni Chowk lane, one drivable car,
   one auto, 30 pedestrians, one wanted level, one courier mission, phone UI, save.
-  Gate: 60 fps on a mid-range phone and the lane is genuinely fun to drive. If it isn't
+  Gate: 60 fps on the 8 GB gate phone (DD-012) and the lane is genuinely fun to drive. If it isn't
   fun, stop and fix it before anything else.
 - **M2 (weeks 9–24) — SYSTEMS.** All 8 systems, mission runtime + 20 template missions,
   2 districts playable, radio, economy. Gate: 20 missions completable, no crashes in a

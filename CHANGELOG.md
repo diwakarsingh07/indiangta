@@ -8,6 +8,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are
 ### Added
 - `docs/ASSET_SOURCES.md` — audit of every asset link sent for the project (licence, format, triangle/material budget, verdict).
 - `DESIGN_DECISIONS.md` DD-011 — rule that a new art source is accepted only when the model licence, the import format and the budgets all pass.
+- `DESIGN_DECISIONS.md` DD-012 — target phone raised to 8 GB RAM / 6 GB floor, install budget raised to 10 GB, frame budgets re-allocated (draw calls < 1000, tris < 2.5M, RAM < 5 GB).
+
+### Changed
+- `docs/GAME_SPEC.md`, `docs/PERFORMANCE_BUDGET.md`, `docs/ART_STYLE_GUIDE.md` — the 2 GB / 150 MB / 250k-tri limits are replaced by the DD-012 numbers. Per-asset limits: vehicle ≤ 25k tris, pedestrian ≤ 6k, hero landmark ≤ 120k, 4k district atlas.
+- `docs/PERF_LOG.md` — gate devices re-labelled for the 8 GB target and the 6 GB floor.
 
 ## [0.1.0] — 2026-12-07 — First playable release
 

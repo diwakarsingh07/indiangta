@@ -26,7 +26,8 @@ content.
 One 150 m Chandni Chowk lane (Blender kit, replacing the test street), one
 drivable car, one auto-rickshaw, 30 pedestrians, one wanted level, one courier
 mission, phone UI, save.
-**Gate:** 60 fps on a mid-range phone *and* the lane is genuinely fun to drive.
+**Gate:** 60 fps on the 8 GB gate phone (DD-012) *and* the lane is genuinely
+fun to drive.
 If it is not fun, stop and fix it before anything else.
 
 ## M2 — Systems (weeks 9–24)

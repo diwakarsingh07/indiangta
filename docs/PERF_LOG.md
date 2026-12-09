@@ -8,9 +8,9 @@ record them in the "notes" column if useful, labelled as such.
 
 | ID | Model | SoC / GPU | RAM | Android | Notes |
 | --- | --- | --- | --- | --- | --- |
-| D1 | _mid-range gate phone_ | _e.g. SD 695 / Adreno 619_ | 6 GB | 13 | primary gate device, 60 fps target |
-| D2 | _low-end gate phone_ | _e.g. SD 665 / Adreno 610_ | 3 GB | 11 | 30 fps floor |
-| D3 | _second mid-range_ | | | | catches vendor-specific bugs |
+| D1 | _target gate phone_ | _e.g. SD 7 Gen 3 / Adreno 720_ | 8 GB | 14 | primary gate device, 60 fps target (DD-012) |
+| D2 | _floor gate phone_ | _e.g. SD 695 / Adreno 619_ | 6 GB | 13 | 30 fps floor, `--quality=low` |
+| D3 | _second phone_ | | | | catches vendor-specific bugs |
 
 ## Runs
 
