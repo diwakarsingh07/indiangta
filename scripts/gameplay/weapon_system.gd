@@ -30,6 +30,7 @@ var _cooldown := 0.0
 var _reload_left := 0.0
 var _trigger := false
 var _alternate := 0
+var _aim_time := 0.0
 var _flash_light: OmniLight3D
 
 var _mag: Dictionary = {}
@@ -107,6 +108,7 @@ func has_weapon() -> bool:
 
 func trigger_down() -> void:
 	_trigger = true
+	_aim_time = 0.8
 	if not bool(current().get("auto", false)):
 		_fire()
 
@@ -147,6 +149,10 @@ func _process(delta: float) -> void:
 		_attach()
 	if _rig == null:
 		return
+	# Arms come up only while aiming or firing; otherwise they hang at the side
+	# with the gun pointed down.
+	_aim_time = maxf(_aim_time - delta, 0.0)
+	_rig.set_combat(_trigger or _aim_time > 0.0 or _reload_left > 0.0)
 	if _reload_left > 0.0:
 		_reload_left -= delta
 		if _reload_left <= 0.0:
@@ -177,6 +183,7 @@ func _fire() -> void:
 
 	_mag[id] = int(_mag[id]) - 1
 	_cooldown = 60.0 / maxf(float(current().get("rpm", 300.0)), 30.0)
+	_aim_time = 0.8
 
 	var muzzle: Node3D = null
 	if not _muzzles.is_empty():
@@ -294,7 +301,8 @@ func _attach() -> void:
 	var weapon := current()
 	if weapon.is_empty():
 		return
-	_rig.set_combat(true)
+	_rig.set_armed(true)
+	_rig.set_combat(_trigger or _aim_time > 0.0)
 	var hands: Array = weapon.get("hand", [1])
 	for hand_index in hands:
 		var hand := _rig.hand_node(int(hand_index))

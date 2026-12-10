@@ -21,15 +21,18 @@ var _phone_open := false
 var _phone_ui: Control
 var _money_label: Label
 var _wanted_label: Label
+var _territory_label: Label
 var _ammo_label: Label
 var _weapon_label: Label
 var _fire_btn: Button
 var _reload_btn: Button
 var _switch_btn: Button
 var _crosshair: Label
+var _speed_label: Label
 
 func _ready() -> void:
 	layer = 50
+	_build_speedometer()
 	_build_health()
 	_build_minimap()
 	_build_phone()
@@ -39,6 +42,25 @@ func _ready() -> void:
 	_build_stats()
 	_build_mission()
 	_build_combat()
+
+func _build_speedometer() -> void:
+	_speed_label = Label.new()
+	_speed_label.name = "Speedometer"
+	_speed_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_speed_label.offset_left = -140
+	_speed_label.offset_top = -84
+	_speed_label.offset_right = 140
+	_speed_label.offset_bottom = -24
+	_speed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_speed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_speed_label.add_theme_font_size_override("font_size", 26)
+	_speed_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.62))
+	_speed_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_speed_label.add_theme_constant_override("outline_size", 5)
+	_speed_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_speed_label.visible = false
+	add_child(_speed_label)
+
 
 func _build_health() -> void:
 	var root := MarginContainer.new()
@@ -317,6 +339,9 @@ func _build_mission() -> void:
 func _build_phone_ui() -> void:
 	_phone_ui = preload("res://scripts/ui/phone_ui.gd").new()
 	_phone_ui.name = "PhoneUI"
+	# Action buttons, the joystick and the crosshair are added after this node, so
+	# without a z_index the phone would open underneath them and stay unreadable.
+	_phone_ui.z_index = 100
 	add_child(_phone_ui)
 
 func _on_phone_pressed() -> void:
@@ -357,6 +382,8 @@ func _process(_delta: float) -> void:
 		for i in Game.wanted_level:
 			stars += "★"
 		_wanted_label.text = stars
+	if _territory_label:
+		_territory_label.text = Game.territory
 	if _phone_ui:
 		var now_open := _phone_ui.visible
 		if now_open != _phone_open:
@@ -368,6 +395,18 @@ func _process(_delta: float) -> void:
 		var grounded: bool = player.is_grounded()
 		_jump_btn.disabled = not grounded
 		_jump_btn.modulate = Color(1, 1, 1, 1) if grounded else Color(1, 1, 1, 0.45)
+
+	# Speedometer: only while driving, so the walking HUD stays clean.
+	if _speed_label:
+		var world := get_tree().current_scene
+		var speed := ""
+		var gear := ""
+		if world and world.has_method("vehicle_speed_text"):
+			speed = world.vehicle_speed_text()
+			gear = world.vehicle_gear_text()
+		_speed_label.visible = speed != ""
+		if speed != "":
+			_speed_label.text = "%s   %s" % [speed, gear]
 
 	# Live ammo / weapon readout.
 	if _ammo_label and player and player.has_method("ammo_text"):
@@ -428,6 +467,21 @@ func _build_stats() -> void:
 	_wanted_label.add_theme_font_size_override("font_size", 14)
 	_wanted_label.add_theme_color_override("font_color", Color(1.0, 0.3, 0.3))
 	add_child(_wanted_label)
+
+	_territory_label = Label.new()
+	_territory_label.name = "Territory"
+	_territory_label.text = ""
+	_territory_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_territory_label.offset_left = -300
+	_territory_label.offset_top = 212
+	_territory_label.offset_right = -16
+	_territory_label.offset_bottom = 236
+	_territory_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_territory_label.add_theme_font_size_override("font_size", 12)
+	_territory_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45))
+	_territory_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_territory_label.add_theme_constant_override("outline_size", 3)
+	add_child(_territory_label)
 
 func set_mission(text: String) -> void:
 	mission_text = text

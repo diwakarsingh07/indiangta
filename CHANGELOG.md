@@ -5,12 +5,36 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions are
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-10 — Full Delhi map
+
 ### Added
+- **Full Delhi map** (`scenes/world/city.tscn`, `scripts/world/city_map.gd`) — the game now boots into a 1.7 × 1.5 km city instead of the 150 m test lane. Six districts dressed from the 75-model kit: Connaught Place (white colonnade + inner building ring), Chandni Chowk bazaar, Karol Bagh, ITO offices, Dhaula Kuan and Okhla. 250 buildings, 361 street props, 240 forest trees, 10 roads (spine, CP ring, Ring Road loop, west highway, district streets, four radial connectors) and 1,028 lane dashes.
+- **Terrain with a river, a forest ridge and a valley** (`scripts/world/terrain.gd`): one height function drives the mesh, the `HeightMapShape3D` collision and the walking player. Yamuna channel at x > 772 with a water plane, Central Ridge hills (flat under the Central Vista and the spine road), Aravalli valley in the south-west. 51,000-triangle ground mesh.
+- **Landmarks** (`scripts/world/landmarks.gd`): India Gate, Parliament (36-column colonnade + dome), Red Fort wall and gate, Humayun's Tomb, two police stations with a THANA sign, police barricades and cruisers, a military cantonment (perimeter wall, four watchtowers, barracks, parade ground, helipad, jeeps), an office tower cluster, a flyover with ramps, two Yamuna bridges and highway signs.
+- **Three gangs** (`scripts/world/gangs.gd`): Purani Dilli Boys, Karol Bagh Crew and Okhla Syndicate. 22 members walk their own street, each gang parks a stealable car and paints a territory tag. A member chases the player when he is inside the territory with heat on him.
+- **Bigger crowd and more traffic** (`scripts/world/city_crowd.gd`): 62 pedestrians across six street zones and 13 AI traffic cars on routes (spine, Ring Road, highway, district streets). Only the nearest 24 pedestrians are drawn, so the draw-call cost stays flat.
+- `tools/verify_city.gd` — 40 headless checks: terrain shape, every district, every landmark, crowd, traffic, gangs, player spawn and a car driving on the map.
+- **Restyled in-world phone** (`scripts/ui/phone_ui.gd`), built on the Sky Phone look: dark glass wallpaper with violet and amber glow, status bar with a dynamic island, large clock and date, search pill, 4×4 squircle app grid, now-playing widget, page dots and a glass dock. All icons are drawn in code (`SkyIcon`), so no font, image or third-party asset is needed. Look reference: `sky-systems/sky_phone` (GPL-3.0 FiveM/Vue app, cannot load in Godot); nothing was copied — see `docs/ASSET_SOURCES.md`.
+- `tools/verify_phone.gd` — 17 headless checks that the phone opens, fits and stays centred on landscape, small and portrait screens, shows the grid and dock, opens an app, goes back and closes.
+- **Original procedural cars with real driving physics** (`scripts/art/car_model.gd`, `scripts/gameplay/vehicle.gd`, DD-013). Six body classes — muscle, hyper, sedan, SUV, hatch, pickup — with hinged front doors that open on entry, glass, lights, grille, mirrors, arches and class kit. Physics: four-wheel raycast suspension, fwd/rwd/awd drive, 5-speed automatic gearbox on a torque curve, speed-sensitive steering, handbrake, brake lights and headlights. Wheels steer and spin. The four brand photos sent with the request are reference only; no brand shape or badge is used.
+- **Living crowd** (`scripts/world/crowd.gd`, `scripts/gameplay/pedestrian.gd`, `scripts/gameplay/traffic_car.gd`): 18 pedestrians walk both footpaths, idle, cross and step aside; 8 AI traffic cars drive two lanes, brake for the player and spin their wheels.
+- **Speedometer** in the HUD (speed + gear) while driving.
+- `tools/verify_vehicles.gd` — 19 headless checks for settle, wheels, doors, drive, gearbox, wheel spin, crowd movement and enter/exit/drive from the street scene.
 - `docs/ASSET_SOURCES.md` — audit of every asset link sent for the project (licence, format, triangle/material budget, verdict).
 - `DESIGN_DECISIONS.md` DD-011 — rule that a new art source is accepted only when the model licence, the import format and the budgets all pass.
 - `DESIGN_DECISIONS.md` DD-012 — target phone raised to 8 GB RAM / 6 GB floor, install budget raised to 10 GB, frame budgets re-allocated (draw calls < 1000, tris < 2.5M, RAM < 5 GB).
 
 ### Changed
+- **Main scene is now `scenes/world/city.tscn`.** The 150 m test lane stays as the vehicle gate scene (`tools/verify_vehicles.gd` loads it directly).
+- **The debug walker uses the whole map.** `DebugPlayer` bounds are configurable and it can sample a ground height function, so it walks the terrain instead of clamping to the old 14 × 240 m lane box.
+- **Traffic cars face the way they drive.** The car model's front is −Z, but lane traffic turned to yaw 0 when moving toward +Z, so AI cars drove backwards. Fixed, and `TrafficCar` gained a route mode for the Ring Road and the highway.
+- **Crowd rigs use a lower-detail build** (`CharacterRig.build(def, 0.5)`): same body and walk, no face or hair-side boxes, about half the draw calls per pedestrian.
+- **The phone now opens centred at a fitted size.** It is laid out at a fixed 360×740 design size and scaled to the screen (max 1.8×), so it no longer runs off a phone screen or sits too small. It also draws above the action buttons, joystick and crosshair (z-index 100) — before this, those HUD nodes were added later and covered the phone screen.
+- **Walking collision fixed.** The on-foot player is now a `CharacterBody3D` with a capsule, and every placed building, parked car, prop, tree, lamp post and animal gets a `StaticBody3D`, so the player can no longer walk through walls or objects. The kerb and footpath are walked as a small ramp instead of a physics step.
+- **Hand and gun pose fixed.** The combat stance was always on and its arm rotations had the wrong sign, so the arms pointed up and back. Arms now rest at the sides with the gun pointing down, and come up only while aiming or firing; the hand pivot cancels the shoulder/elbow pitch so the barrel points forward.
+- **Street ground now has a `StaticBody3D` collider.** The debug road was visual only, so a rigid car had no traction and could not move.
+- Parked cars moved to x = ±4.8 m and traffic lanes to ±2.6 m, so a passing AI car no longer pins a parked car.
+- Save system stores the occupied car by name (the old `find_child("Car")` no longer existed).
 - `docs/GAME_SPEC.md`, `docs/PERFORMANCE_BUDGET.md`, `docs/ART_STYLE_GUIDE.md` — the 2 GB / 150 MB / 250k-tri limits are replaced by the DD-012 numbers. Per-asset limits: vehicle ≤ 25k tris, pedestrian ≤ 6k, hero landmark ≤ 120k, 4k district atlas.
 - `docs/PERF_LOG.md` — gate devices re-labelled for the 8 GB target and the 6 GB floor.
 

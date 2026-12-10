@@ -66,6 +66,20 @@ static func district_grade(district: String) -> Dictionary:
 				"saturation": 1.16,
 				"contrast": 1.18,
 			}
+		"delhi_city":
+			return {
+				"sun_color": Color(1.0, 0.93, 0.80),
+				"sun_energy": 2.10,
+				"ambient": 0.50,
+				"sky_top": Color(0.32, 0.52, 0.78),
+				"sky_horizon": Color(0.86, 0.84, 0.76),
+				"fog_color": Color(0.82, 0.80, 0.72),
+				"fog_energy": 0.50,
+				"fog_begin": 80.0,
+				"fog_end": 700.0,
+				"saturation": 1.05,
+				"contrast": 1.12,
+			}
 		"connaught_place":
 			return {
 				"sun_color": Color(1.0, 0.97, 0.92),

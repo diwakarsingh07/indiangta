@@ -26,6 +26,7 @@ three gates:
 | 6 | `nanos-world/default-vehicles` | Nanos world vehicle package | none | 1 × `.lua`, 1 × `.toml`, 1 × `.md` | **Rejected.** No models, no licence. The assets live in the Nanos Steam workshop. |
 | 7 | `sketchfab.com/categories/cars_vehicles` | Marketplace category | per model | glTF/GLB/OBJ (per model) | **Manual only.** Download needs a Sketchfab login; licence differs per model. Pick CC0/CC-BY models only. |
 | 8 | `sketchfab.com/tags/npc` | Marketplace tag page | per model | glTF/GLB (per model) | **Manual only**, same as #7. |
+| 9 | `sky-systems/sky_phone` | FiveM phone script: Lua resource + Vue 3 NUI frontend, 41 apps | GPL-3.0 | Lua + web bundle (`index.html`, JS, CSS) | **Reference only.** Not a Godot asset and GPL-3.0 would force a GPL release; look only. See below. |
 
 ## Measurement: the Aventador GLB (why it is rejected)
 
@@ -64,3 +65,40 @@ did not move.
 Before an asset goes in the repo, record: source URL, author, licence text,
 file format, triangle count, material count, texture size. Then run
 `tools/inspect_models.gd` and `./tools/check.sh --strict`.
+
+## Reference photos sent on 2026-12-09
+
+Four photos came with the "more cars" request: a red 1967 Mustang fastback, a
+Bugatti Chiron, a BMW M3 and a Mercedes G-Class. All four are **reference only**:
+
+| Photo | Why it cannot ship |
+| --- | --- |
+| Mustang fastback | Ford trade dress and badges; photo is not a model file |
+| Bugatti Chiron | Bugatti trade dress; no redistribution right |
+| BMW M3 | BMW trade dress and kidney grille; no model file |
+| Mercedes G-Class | Mercedes trade dress; no model file |
+
+No file was downloaded and nothing was added to `assets/`. The shapes informed
+six original body classes built in code (DD-013): muscle coupe, hyper, sports
+sedan, luxury SUV, hatch and pickup. They keep the stance and proportion cues
+(long hood, low wedge, three-box sedan, tall boxy SUV) without brand shapes,
+badges or names.
+
+## Sky Phone (sent 2026-12-09)
+
+`https://github.com/sky-systems/sky_phone` is a **FiveM** phone script: a Lua
+resource that serves a Vue 3 + TypeScript frontend to the game's CEF browser.
+It is not a Godot scene or a GLB, so it cannot be dropped into this project, and
+Godot 4.4 has no built-in web view to host that frontend.
+
+| Gate | Result |
+| --- | --- |
+| Licence | GPL-3.0. Copying the code into Gully would make the whole game GPL-3.0, which breaks DD-011/DD-012 plans for a closed release. |
+| Format | Lua + NUI web bundle. No glTF/GLB, no Godot scenes. |
+| Budget | Its 41-app bundle is far past the UI budget of `docs/PERFORMANCE_BUDGET.md`, and a CEF view on Android would cost more than the whole HUD. |
+
+Nothing was downloaded and nothing was added to `assets/`. The open (GPL) repo
+was used as a **look reference** only: dark glass surfaces, squircle app icons,
+status bar, dynamic island and a bottom dock. `scripts/ui/phone_ui.gd` draws all
+of that itself with Godot Controls and vector icons — no copied code, images or
+fonts — so the phone stays original artwork at HUD cost (about 30 draw calls).

@@ -326,3 +326,99 @@ is now far below the new limits. It stays, because batching it to 207 draw calls
 is still the cheapest way to draw a street. New hero cars can be an order of
 magnitude denser.
 
+
+---
+
+## DD-014 — The map is the full city, built in code from the kit (2026-12-09)
+
+**Context:** the owner asked to extend the map with proper assets — police station,
+Delhi landmarks, offices, Parliament, a military base, forest, river, valleys,
+highways, more people, more vehicles and gangs.
+
+**Decision:** `scenes/world/city.tscn` is now the main scene. It is 1.7 × 1.5 km
+(`docs/CITY_SPEC.md` bounds) and is generated in code from the 75-model Polyfork
+kit plus primitives. No new art file was added, so the DD-011 licence gate is
+untouched and the APK does not grow by a single model.
+
+**What is in it:**
+- **Terrain** (`scripts/world/terrain.gd`): one `height_at(x, z)` function drives
+the visible mesh, the `HeightMapShape3D` collision and the walking player. Yamuna
+channel east of x = 772, Central Ridge hills (flat under the vista and the spine),
+Aravalli valley in the south-west. 51k triangles, one material, vertex colours.
+- **Roads** (`scripts/world/district_kit.gd`): spine, CP ring, Ring Road loop,
+west highway, three district streets, two links and four radial connectors, with
+kerbs, footpaths and 1,028 batched lane dashes.
+- **Districts:** 250 buildings placed by seeded rows and a ring, 361 props, 240
+forest trees, 26 park trees, 46 street trees, lamps with real lights every third
+post. All batched through `ModelBatch` (57 building draws, 63 prop draws, 3 tree
+draws).
+- **Landmarks** (`scripts/world/landmarks.gd`): India Gate, Parliament, Red Fort,
+Humayun's Tomb, two police stations, a military cantonment, an office cluster, a
+flyover with ramps, two bridges, highway signs, the CP colonnade.
+- **Gangs** (`scripts/world/gangs.gd`): three gangs with a territory rectangle,
+22 members, one stealable car each and a painted tag. Members chase the player
+when he is inside the territory with heat on him.
+- **Crowd and traffic** (`scripts/world/city_crowd.gd`): 62 pedestrians on six
+street corridors, 13 AI cars on routes. Only the nearest 24 peds are drawn.
+
+**Why code and not a new asset pack:** the owner's budget is 10 GB, but the
+bottleneck is frame time, not disk (DD-012). A code-built city reuses geometry
+that is already batched and already in the APK. A new landmark pack would add
+hundreds of MB and a licence audit for shapes we can build in 40 lines each.
+
+**Cost accepted:** 8,749 scene nodes at load (most of them pedestrian boxes),
+about 1,100 draw calls worst case with 24 peds and 13 cars on screen. The
+visibility cap and Godot's frustum culling keep the real number lower, but this
+has not been measured on a GPU — no display exists in this workspace.
+
+**Verified headless** (`tools/verify_city.gd`, 40 checks, all pass): terrain
+heights, every district count, every landmark node, two police stations, the
+THANA sign, player spawn on the terrain, walking, a car reaching 73 km/h, peds
+walking, traffic following a route, the visible-ped cap. `tools/verify_vehicles.gd`
+still passes 20/20 and `tools/check.sh --strict` is clean.
+
+**Not verified:** nothing here has been rendered. Landmark proportions, the
+river bank, the forest density and the gang colours are unchecked visually.
+
+---
+
+## DD-013 — Original procedural cars, real driving physics, living crowd (2026-12-09)
+
+**Context:** the owner asked for "more cars high quality proper gate opening tyr
+moving all physics proper speed everything and npcs also living moving", with
+four photos: a red 1967 Mustang fastback, a Bugatti Chiron, a BMW M3 and a
+Mercedes G-Class.
+
+**Decision:**
+- **The photos are reference, not assets.** They are real brand shapes and names
+  with no model files and no redistribution right — the same gate as DD-011 and
+  DD-012. We build **original body classes in code** instead: muscle coupe,
+  hyper, sports sedan, luxury SUV, hatch and pickup. Colours are free; badges
+  and real names are not used.
+- **Cars are procedural** (`scripts/art/car_model.gd`): real proportions, four
+  front doors on hinge pivots, glass, head/brake lights, grille, mirrors, wheel
+  arches, chrome trim and class kit (spoiler, roof rails, bed, splitter). One
+  car is ~2.5k–4k tris. All static parts merge into one mesh per material, so a
+  car costs ~25 draw calls instead of ~60 separate meshes.
+- **Physics is real** (`scripts/gameplay/vehicle.gd`): `VehicleBody3D` raycast
+  suspension on four wheels, per-axle drive (fwd/rwd/awd), tyre friction, a
+  5-speed automatic gearbox driven by a torque curve, speed-sensitive steering,
+  a handbrake that drops rear grip, brake lights and headlights. Top speed comes
+  from drag, not from a hard clamp.
+- **Doors open** on their hinges when the player enters, stay open while the
+  player steps out, then close. Wheels steer with the front axle and spin from
+  ground speed.
+- **Traffic:** 8 AI cars in two lanes. They are kinematic (one `AnimatableBody3D`
+  each, so the player still hits something solid), brake for the player's car and
+  spin their wheels.
+- **Crowd:** 18 pedestrians on the shared `CharacterRig`, walking both
+  footpaths, stopping to look around, crossing the road and stepping aside. One
+  manager ticks the whole crowd, not one `_process` per ped.
+- **Missing ground collider fixed:** the debug street had a visual road with no
+  `StaticBody3D`, so a rigid car had no traction and could not move. The road now
+  has a real collider.
+
+**Cost:** 14 cars add about 350 merged draw calls and 18 rigs add crowd nodes,
+inside the 1000 draw-call budget (DD-012). The gate script is
+`tools/verify_vehicles.gd` (19 checks: settle, wheels, doors, drive, gears,
+wheel spin, crowd movement, enter/exit and drive from the street scene).

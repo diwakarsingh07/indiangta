@@ -105,6 +105,10 @@ const TREES: Array[String] = [
 	"street-tree-0d33f3",
 ]
 
+## Drivable cars (scripts/gameplay/vehicle.gd) park at these z slots. The
+## static kit keeps them clear, so a kit car never sits inside a drivable one.
+const DRIVABLE_SLOTS: Array[float] = [-30.0, -6.0, 10.0, 22.0, 34.0, 48.0]
+
 const LAMPS: Array[String] = [
 	"street-lamp-136745",
 	"street-lamp-b4fa26",
@@ -143,6 +147,10 @@ static func build(parent: Node3D, rng: RandomNumberGenerator) -> Dictionary:
 	kit.name = "StreetKit"
 	parent.add_child(kit)
 
+	_collider_root = Node3D.new()
+	_collider_root.name = "Colliders"
+	kit.add_child(_collider_root)
+
 	var stats := {
 		"buildings": 0,
 		"vehicles": 0,
@@ -179,6 +187,7 @@ static func build(parent: Node3D, rng: RandomNumberGenerator) -> Dictionary:
 	_build_lamps(kit, rng)
 	_build_animals(kit, rng)
 
+	_collider_root = null
 	stats["models"] = _distinct_models.size()
 	var unused: Array[String] = []
 	for entry in ModelKit.all():
@@ -190,6 +199,40 @@ static func build(parent: Node3D, rng: RandomNumberGenerator) -> Dictionary:
 
 
 static var _distinct_models := {}
+static var _collider_root: Node3D
+
+
+# --- colliders ---------------------------------------------------------------
+
+## Every placed model gets a solid body, so the walking player cannot pass
+## through a building, a parked car, a cow or a lamp post.
+static func _add_box(box: AABB) -> void:
+	if _collider_root == null or not is_instance_valid(_collider_root):
+		return
+	if box.size.x < 0.08 or box.size.z < 0.08:
+		return
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(maxf(box.size.x, 0.12), maxf(box.size.y, 0.12), maxf(box.size.z, 0.12))
+	shape.shape = bs
+	body.add_child(shape)
+	body.position = box.get_center()
+	_collider_root.add_child(body)
+
+
+static func _add_trunk(base: Vector3, radius: float, height: float) -> void:
+	if _collider_root == null or not is_instance_valid(_collider_root):
+		return
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = radius
+	cyl.height = height
+	shape.shape = cyl
+	body.add_child(shape)
+	body.position = base + Vector3(0, height * 0.5, 0)
+	_collider_root.add_child(body)
 
 
 # --- buildings --------------------------------------------------------------
@@ -222,6 +265,7 @@ static func _build_buildings(batch: ModelBatch, rng: RandomNumberGenerator, stat
 			var xform := _placed(id, pos, yaw)
 			var box: AABB = xform * ModelKit.bounds(id)
 			_check_clear_of_road(box, id, stats)
+			_add_box(box)
 			batch.add(id, xform)
 			stats["buildings"] += 1
 			_distinct_models[id] = true
@@ -240,17 +284,29 @@ static func _check_clear_of_road(box: AABB, id: String, stats: Dictionary) -> vo
 			warnings.append("%s reaches x=%.1f (road half %.1f)" % [id, inner, ROAD_HALF])
 
 
+static func _slot_taken(z: float) -> bool:
+	for slot in DRIVABLE_SLOTS:
+		if absf(z - slot) < 7.0:
+			return true
+	return false
+
+
 static func _build_vehicles(batch: ModelBatch, rng: RandomNumberGenerator, stats: Dictionary) -> void:
 	var deck := Deck.new(VEHICLES, rng)
 	var z := -LANE_HALF + 8.0
 	while z < LANE_HALF - 8.0:
+		if _slot_taken(z):
+			z += 4.0
+			continue
 		var side := -1.0 if int(z) % 2 == 0 else 1.0
 		var id: String = deck.next()
 		# A bus every now and then is the one thing that still fits the 6 m
 		# carriageway visually; it parks tight against the kerb.
 		var pos := Vector3(side * (ROAD_HALF - 1.5), 0.0, z)
 		var yaw := 0.0 if side < 0.0 else PI
-		batch.add(id, _placed(id, pos, yaw))
+		var xform := _placed(id, pos, yaw)
+		_add_box(xform * ModelKit.bounds(id))
+		batch.add(id, xform)
 		stats["vehicles"] += 1
 		_distinct_models[id] = true
 		z += rng.randf_range(9.0, 13.0)
@@ -275,7 +331,9 @@ static func _build_footpath(batch: ModelBatch, rng: RandomNumberGenerator, stats
 		# kerb. A 4 m bus shelter simply sits deeper on the footpath.
 		var half_extent := absf(cos(yaw)) * size.x * 0.5 + absf(sin(yaw)) * size.z * 0.5
 		var x := side * (ROAD_HALF + half_extent + 0.25)
-		batch.add(id, _placed(id, Vector3(x, 0.0, z), yaw))
+		var xform := _placed(id, Vector3(x, 0.0, z), yaw)
+		_add_box(xform * ModelKit.bounds(id))
+		batch.add(id, xform)
 		stats["props"] += 1
 		_distinct_models[id] = true
 		z += rng.randf_range(4.0, 7.0)
@@ -306,7 +364,9 @@ static func _build_walls(batch: ModelBatch, rng: RandomNumberGenerator, stats: D
 			# Signs project over the footpath, so centre them on the facia
 			# rather than on the building's own bounding box.
 			pos.y = maxf(y, -bounds.position.y + 2.2)
-		batch.add(id, _placed(id, pos, yaw))
+		var xform := _placed(id, pos, yaw)
+		_add_box(xform * bounds)
+		batch.add(id, xform)
 		stats["props"] += 1
 		_distinct_models[id] = true
 		z += rng.randf_range(7.0, 11.0)
@@ -320,7 +380,9 @@ static func _build_trees(batch: ModelBatch, rng: RandomNumberGenerator, stats: D
 		side = -side
 		var id: String = deck.next()
 		var x := side * (ROAD_HALF + FOOTPATH * 0.5)
-		batch.add(id, _placed(id, Vector3(x, 0.0, z), rng.randf_range(0.0, TAU)))
+		var xform := _placed(id, Vector3(x, 0.0, z), rng.randf_range(0.0, TAU))
+		_add_trunk(Vector3(x, 0.0, z), 0.45, 3.4)
+		batch.add(id, xform)
 		stats["trees"] += 1
 		_distinct_models[id] = true
 		z += rng.randf_range(13.0, 19.0)
@@ -346,15 +408,25 @@ static func _place_leftovers(buildings: ModelBatch, vehicles: ModelBatch, props:
 				var pos := Vector3(side * (BUILD_LINE + size.x * 0.5), 0.0, z)
 				var xform := _placed(id, pos, yaw)
 				_check_clear_of_road(xform * ModelKit.bounds(id), id, stats)
+				_add_box(xform * ModelKit.bounds(id))
 				buildings.add(id, xform)
 				stats["buildings"] += 1
 			"vehicles":
-				vehicles.add(id, _placed(id, Vector3(side * (ROAD_HALF - 1.5), 0.0, z), yaw))
+				var vz := z
+				for _try in 4:
+					if not _slot_taken(vz):
+						break
+					vz += 12.0
+				var xform := _placed(id, Vector3(side * (ROAD_HALF - 1.5), 0.0, vz), yaw)
+				_add_box(xform * ModelKit.bounds(id))
+				vehicles.add(id, xform)
 				stats["vehicles"] += 1
 			_:
 				var size := ModelKit.bounds(id).size
 				var x := side * (ROAD_HALF + size.x * 0.5 + 0.3)
-				props.add(id, _placed(id, Vector3(x, 0.0, z), yaw))
+				var xform := _placed(id, Vector3(x, 0.0, z), yaw)
+				_add_box(xform * ModelKit.bounds(id))
+				props.add(id, xform)
 				stats["props"] += 1
 		_distinct_models[id] = true
 		slot += 1
@@ -373,6 +445,7 @@ static func _build_lamps(kit: Node3D, rng: RandomNumberGenerator) -> void:
 		var bounds := ModelKit.bounds(id)
 		var x := side * (ROAD_HALF + FOOTPATH - 0.5)
 		var node := ModelKit.spawn(kit, id, _placed(id, Vector3(x, 0.0, z), PI if side > 0.0 else 0.0))
+		_add_trunk(Vector3(x, 0.0, z), 0.24, 4.6)
 		_distinct_models[id] = true
 		if node != null:
 			var lamp := OmniLight3D.new()
@@ -397,7 +470,9 @@ static func _build_animals(kit: Node3D, rng: RandomNumberGenerator) -> void:
 	]
 	for spot in spots:
 		_distinct_models[spot[0]] = true
-		ModelKit.spawn(kit, spot[0], _placed(spot[0], spot[1], spot[2]))
+		var xform := _placed(spot[0], spot[1], spot[2])
+		_add_box(xform * ModelKit.bounds(spot[0]))
+		ModelKit.spawn(kit, spot[0], xform)
 
 
 # --- helpers ----------------------------------------------------------------

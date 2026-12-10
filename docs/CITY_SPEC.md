@@ -1,5 +1,9 @@
 # City spec — coordinates and layout
 
+> **Built (2026-12-09):** `scenes/world/city.tscn` implements this layout in code
+> (`scripts/world/city_map.gd`). The table below is the contract; the "Built"
+> section at the end lists what is actually placed and where.
+
 Fictional Delhi. Shapes are recognisable, names and businesses are invented.
 
 ## World convention
@@ -58,6 +62,38 @@ Author the road graph as JSON in `data/city/roads.json` (M2): nodes with
 position/width/flags (`oneway`, `pedestrian`, `flyover`, `bridge`), edges with
 lane counts and speed limits. Traffic spawns from edges, not from free space.
 District art is placed against the graph, not the other way around.
+
+## Density targets per district (M3)
+
+## Built (2026-12-09)
+
+| Item | Position / count |
+| --- | --- |
+| Ground | 1,700 × 1,500 m, 10 m grid, 51k tris, `HeightMapShape3D` collision |
+| Yamuna | channel x > 772, water plane at y = −2.4 |
+| Central Ridge | z > 250, \|x\| < 300, hills up to 8 m, flat under the vista and the spine |
+| Aravalli valley | x ∈ [−850, −630], z ∈ [380, 750], down to −7 m |
+| Roads | spine (x = 0), CP ring r = 180, Ring Road r = 340, highway x = −560, streets at z = −500 / −60 / 500, links at z = ±420, 4 radial connectors |
+| Connaught Place | colonnade r = 196, 20 buildings at r = 214 with four radial gaps |
+| Chandni Chowk | 44 buildings on the z = −500 street |
+| ITO | 40 buildings on the z = −60 street |
+| Okhla | 40 buildings on the z = 500 street |
+| Karol Bagh | 36 buildings along the highway, z ∈ [−740, −120] |
+| Dhaula Kuan | 28 buildings along the highway, z ∈ [120, 740] |
+| India Gate | (0, 420), 40 m piers, 6 m arch beam |
+| Parliament | (−170, 330), 36 columns on r = 44, dome at y = 27 |
+| Red Fort | (600, −700), 240 m wall, 22 m high, gate towers |
+| Humayun's Tomb | (620, 40), 44 m plinth, dome at y = 26 |
+| Police stations | (250, −40) and (−250, 40), THANA sign, barricades, cruisers |
+| Military base | (−450, 600), 160 × 120 m wall, 4 towers, 3 barracks, helipad, jeeps |
+| Offices | (520, −160), three towers up to 62 m |
+| Flyover | highway x = −560, z ∈ [−40, 240], deck at y = 9, ramps both ends |
+| Bridges | z = 250 and z = 620, deck at y = 1.4 |
+| Forest | 240 trees in the Ridge, 26 in the CP park, 46 street trees |
+| Crowd | 62 pedestrians on six street corridors, nearest 24 drawn |
+| Traffic | 13 AI cars: spine, Ring Road, highway, three district streets |
+| Gangs | Purani Dilli Boys (Chandni), Karol Bagh Crew, Okhla Syndicate — 22 members, 3 cars |
+| Drivable cars | 10 at kerbs and in the CP circle |
 
 ## Density targets per district (M3)
 

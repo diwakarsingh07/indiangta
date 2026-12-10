@@ -21,10 +21,18 @@ func _collect_state() -> Dictionary:
 	if player:
 		state["player_pos"] = [player.global_position.x, player.global_position.y, player.global_position.z]
 		state["player_health"] = player.health if "health" in player else 100.0
-	var car := get_tree().current_scene.find_child("Car", true, false) if get_tree().current_scene else null
+	var car := _occupied_car()
 	if car:
+		state["car_name"] = str(car.name)
 		state["car_pos"] = [car.global_position.x, car.global_position.y, car.global_position.z]
 	return state
+
+
+func _occupied_car() -> Node3D:
+	for node in get_tree().get_nodes_in_group("vehicles"):
+		if node is Node3D and node.get("occupied") == true:
+			return node as Node3D
+	return null
 
 func save(slot: int) -> bool:
 	if slot < 1 or slot > SLOT_COUNT:
@@ -71,7 +79,9 @@ func _apply_state(s: Dictionary) -> void:
 		player.global_position = Vector3(float(p[0]), float(p[1]), float(p[2]))
 		if "health" in player and s.has("player_health"):
 			player.health = float(s["player_health"])
-	var car := get_tree().current_scene.find_child("Car", true, false) if get_tree().current_scene else null
+	var car: Node3D = null
+	if get_tree().current_scene and s.has("car_name"):
+		car = get_tree().current_scene.find_child(str(s["car_name"]), true, false) as Node3D
 	if car and s.has("car_pos"):
 		var c = s["car_pos"]
 		car.global_position = Vector3(float(c[0]), float(c[1]), float(c[2]))

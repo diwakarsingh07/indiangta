@@ -18,6 +18,19 @@ var _player: DebugPlayer
 var _camera: Camera3D
 var _rigs: Array[CharacterRig] = []
 var _street_stats: Dictionary = {}
+var _crowd: Crowd
+var _vehicles: Array[Vehicle] = []
+
+## Drivable cars park at these kerb slots. StreetKit keeps the same z clear of
+## static kit cars, so two cars never share one space.
+const VEHICLE_SLOTS := [
+	{"spec": "muscle", "paint": Color(0.70, 0.07, 0.07), "x": -4.8, "z": -6.0, "yaw": 0.0},
+	{"spec": "hyper", "paint": Color(0.62, 0.05, 0.06), "x": 4.8, "z": 10.0, "yaw": PI},
+	{"spec": "sedan", "paint": Color(0.10, 0.24, 0.52), "x": -4.8, "z": 22.0, "yaw": 0.0},
+	{"spec": "suv", "paint": Color(0.08, 0.10, 0.14), "x": 4.8, "z": 34.0, "yaw": PI},
+	{"spec": "hatch", "paint": Color(0.92, 0.62, 0.10), "x": -4.8, "z": -30.0, "yaw": 0.0},
+	{"spec": "pickup", "paint": Color(0.12, 0.35, 0.22), "x": 4.8, "z": 48.0, "yaw": PI},
+]
 
 
 var _e_was_pressed := false
@@ -79,43 +92,77 @@ func interact() -> void:
 func can_interact() -> bool:
 	if in_car():
 		return true
-	var player := get_tree().get_first_node_in_group("player")
-	var car := find_child("Car", true, false)
-	if player == null or car == null:
-		return false
-	return player.global_position.distance_to(car.global_position) < 3.5
+	return _nearest_vehicle() != null
 
 
 func in_car() -> bool:
-	var car := find_child("Car", true, false)
-	return car != null and car.has_method("is_occupied") and car.is_occupied()
+	return _occupied_vehicle() != null
+
+
+func current_vehicle() -> Vehicle:
+	return _occupied_vehicle()
+
+
+func vehicle_speed_text() -> String:
+	var car := _occupied_vehicle()
+	return car.speed_text() if car != null else ""
+
+
+func vehicle_gear_text() -> String:
+	var car := _occupied_vehicle()
+	return car.gear_text() if car != null else ""
+
+
+func _occupied_vehicle() -> Vehicle:
+	for node in get_tree().get_nodes_in_group("vehicles"):
+		var car := node as Vehicle
+		if car != null and car.is_occupied():
+			return car
+	return null
+
+
+func _nearest_vehicle(max_dist := 4.5) -> Vehicle:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return null
+	var best: Vehicle = null
+	var best_d := max_dist
+	for node in get_tree().get_nodes_in_group("vehicles"):
+		var car := node as Vehicle
+		if car == null:
+			continue
+		var d := player.global_position.distance_to(car.global_position)
+		if d < best_d:
+			best_d = d
+			best = car
+	return best
 
 
 func _try_enter_exit_car() -> void:
-	var player := get_tree().get_first_node_in_group("player")
+	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null:
 		return
-	# Find car
-	var car := find_child("Car", true, false)
-	if car == null:
-		return
-	if car.has_method("is_occupied") and car.is_occupied():
-		# Exit car
-		car.exit()
+	var current := _occupied_vehicle()
+	if current != null:
+		current.exit()
 		player.visible = true
 		player.set_physics_process(true)
-		player.global_position = car.global_position + Vector3(2.5, 0.1, 0)
+		player.set_process(true)
+		player.global_position = current.exit_position()
 		var cam := player.find_child("Camera3D", true, false)
 		if cam:
 			cam.current = true
-	else:
-		# Enter if near
-		if player.global_position.distance_to(car.global_position) < 3.5:
-			car.enter()
-			player.visible = false
-			player.set_physics_process(false)
-			# Stealing a car raises wanted heat.
-			Game.heat = clampf(Game.heat + 30.0, 0.0, 100.0)
+		return
+	var car := _nearest_vehicle()
+	if car == null:
+		return
+	car.enter()
+	player.visible = false
+	player.set_physics_process(false)
+	# The walker's own camera update would fight the car camera.
+	player.set_process(false)
+	# Stealing a car raises wanted heat.
+	Game.heat = clampf(Game.heat + 30.0, 0.0, 100.0)
 
 func _ready() -> void:
 	_rng.seed = SEED
@@ -125,6 +172,8 @@ func _ready() -> void:
 	_build_props()
 	_build_breakables()
 	_build_cast()
+	_build_vehicles()
+	_build_crowd()
 	_build_camera()
 	_build_ui()
 	print("TestStreet ready | %s | nodes=%d" % [
@@ -223,6 +272,18 @@ func _build_ground() -> void:
 	var ground := Node3D.new()
 	ground.name = "Ground"
 	add_child(ground)
+
+	# Physics floor: the cars are rigid bodies, so the road needs a real
+	# collider, not just a mesh. Top of the slab sits at y = 0.
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "GroundBody"
+	var ground_shape := CollisionShape3D.new()
+	var ground_box := BoxShape3D.new()
+	ground_box.size = Vector3(200.0, 0.4, 260.0)
+	ground_shape.shape = ground_box
+	ground_shape.position = Vector3(0, -0.22, 0)
+	ground_body.add_child(ground_shape)
+	add_child(ground_body)
 
 	_box(ground, Vector3(200.0, 0.4, 260.0), Vector3(0, -0.22, 0), Palette.KACHRA_BROWN.darkened(0.12), "Dust")
 	# The road sits much darker than the dust so the lane reads as a shape from
@@ -380,12 +441,6 @@ func _build_ui() -> void:
 	hazard.position = Vector3(ROAD_HALF_WIDTH + 1.4, 0.0, 8.0)
 	add_child(hazard)
 
-	# M1 car: parked near the player start for enter/exit testing.
-	var car := preload("res://scripts/gameplay/car.gd").new()
-	car.name = "Car"
-	car.position = Vector3(-3.0, 0.0, -3.0)
-	add_child(car)
-
 	# Safehouse / hideout: clears wanted heat on entry + autosave.
 	var safe := Area3D.new()
 	safe.name = "Safehouse"
@@ -420,6 +475,33 @@ func _build_ui() -> void:
 	switcher.name = "CharacterSwitcher"
 	add_child(switcher)
 	switcher.bind(_player)
+
+
+# --- vehicles and crowd ------------------------------------------------------
+
+func _build_vehicles() -> void:
+	var root := Node3D.new()
+	root.name = "Vehicles"
+	add_child(root)
+	for slot in VEHICLE_SLOTS:
+		var car := Vehicle.new()
+		car.name = "Vehicle_%s" % slot["spec"]
+		car.spec_id = slot["spec"]
+		car.paint = slot["paint"]
+		car.position = Vector3(slot["x"], 0.05, slot["z"])
+		car.rotation.y = slot["yaw"]
+		root.add_child(car)
+		_vehicles.append(car)
+	print("Vehicles | %d drivable | %s" % [_vehicles.size(), str(VEHICLE_SLOTS.map(func(s): return s["spec"]))])
+
+
+func _build_crowd() -> void:
+	_crowd = Crowd.new()
+	add_child(_crowd)
+	var stats := _crowd.build(SEED + 7, LANE_HALF, ROAD_HALF_WIDTH, FOOTPATH)
+	if not _vehicles.is_empty():
+		_crowd.set_player_car(_vehicles[0])
+	print("Crowd | peds=%d traffic=%d" % [stats["peds"], stats["traffic"]])
 
 
 # --- helpers -----------------------------------------------------------------

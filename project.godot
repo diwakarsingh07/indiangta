@@ -5,8 +5,8 @@ config_version=5
 
 config/name="Gully"
 config/description="Stylized low-poly open-world game set in a fictional Delhi."
-config/version="0.1.0"
-run/main_scene="res://scenes/world/test_street.tscn"
+config/version="0.2.0"
+run/main_scene="res://scenes/world/city.tscn"
 config/features=PackedStringArray("4.4", "Forward Plus")
 config/icon="res://icon.svg"
 

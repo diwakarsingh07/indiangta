@@ -21,6 +21,9 @@ var mission_state := "idle"  # idle | active | complete
 var mission_id := ""
 var mission_reward := 0
 
+## Gang territory the player is standing in, or "" outside every zone.
+var territory := ""
+
 
 func _process(delta: float) -> void:
 	# Heat decay: wanted level drops over time when not in a chase.

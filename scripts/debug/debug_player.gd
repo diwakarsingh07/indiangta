@@ -1,8 +1,7 @@
 class_name DebugPlayer
-extends Node3D
-## M0 debug walker + orbit camera. NOT the M1 on-foot system: no collision,
-## no cover, no climbing, no animation blending. It exists so the cast can be
-## inspected at street level on a phone.
+extends CharacterBody3D
+## Debug walker + orbit camera. It has a real capsule collider, so walls,
+## buildings, cars and props stop it. No cover, no climbing yet.
 ##
 ## Keyboard: WASD move, Shift run, 1/2 pick character, Tab cycle, P toggle perf.
 ## Touch: drag to look, tap a name button in the switcher to swap.
@@ -32,11 +31,23 @@ const LOOK_SENS := 0.20
 const GRAVITY := 18.0
 const JUMP_SPEED := 5.2
 const GROUND_Y := 0.1
+const FOOTPATH_Y := 0.5
+const ROAD_HALF := 6.0
+const KERB_RAMP := 0.55
 
 var camera: Camera3D
 
 var health := 100.0
 var max_health := 100.0
+
+## World limits (x, z, width, depth). The 150 m lane clamps to a small box; the
+## city map sets the whole 1.7 x 1.5 km world.
+var bounds := Rect2(-14.0, -120.0, 28.0, 240.0)
+## The lane has a kerb ramp; the city is flat or follows the terrain.
+var use_kerb := true
+var flat_ground := 0.1
+## Optional ground height function: `func(x, z) -> float`.
+var ground_sampler: Callable
 
 var _rigs: Array[CharacterRig] = []
 var _active := 0
@@ -55,6 +66,34 @@ var _cam_yaw := 0.0
 var _cam_pitch := 11.0
 
 var _weapons: WeaponSystem
+
+
+func _ready() -> void:
+	# Capsule with its bottom at the feet, so the body fits the 1.7 m rig.
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.32
+	capsule.height = 1.62
+	shape.shape = capsule
+	shape.position = Vector3(0, 0.81, 0)
+	add_child(shape)
+	collision_layer = 1
+	collision_mask = 1
+
+
+## Ground height under the walker: road at 0.1 m, footpath at 0.5 m, with a
+## short ramp over the kerb so no physics step-up code is needed.
+func _ground_height() -> float:
+	if ground_sampler.is_valid():
+		return float(ground_sampler.call(position.x, position.z)) + 0.1
+	if not use_kerb:
+		return flat_ground
+	var ax := absf(position.x)
+	if ax <= ROAD_HALF:
+		return GROUND_Y
+	if ax >= ROAD_HALF + KERB_RAMP:
+		return FOOTPATH_Y
+	return lerpf(GROUND_Y, FOOTPATH_Y, (ax - ROAD_HALF) / KERB_RAMP)
 
 
 func attach(rigs: Array[CharacterRig], cam: Camera3D) -> void:
@@ -165,8 +204,10 @@ func _physics_process(delta: float) -> void:
 		ix -= 1.0
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
 		ix += 1.0
-	# Touch joystick (phone) — additive with keyboard.
-	var j := Game.joystick_dir
+	# Touch joystick (phone) — additive with keyboard. Looked up by path so the
+	# script also compiles in a bare SceneTree test.
+	var game := get_node_or_null("/root/Game")
+	var j: Vector2 = game.joystick_dir if game != null else Vector2.ZERO
 	ix += j.x
 	iz += j.y
 	# Pushing the touch stick to the rim sprints, so the run cycle is reachable
@@ -189,25 +230,33 @@ func _physics_process(delta: float) -> void:
 	var rate := (ACCEL if target_speed > _speed else DECEL) * (1.0 if _grounded else AIR_CONTROL)
 	_speed = move_toward(_speed, target_speed, rate * delta)
 	var speed_now := 0.0
+	velocity = Vector3.ZERO
 	if _speed > 0.02 and _move_dir.length() > 0.01:
 		speed_now = _speed
-		position += _move_dir * _speed * delta
+		velocity.x = _move_dir.x * _speed
+		velocity.z = _move_dir.z * _speed
 		var target_yaw := atan2(-_move_dir.x, -_move_dir.z)
 		rotation.y = lerp_angle(rotation.y, target_yaw, clampf(TURN_RATE * delta, 0.0, 1.0))
 
-	# Keep the debug walker inside the test block; real collision arrives at M1.
-	position.x = clampf(position.x, -14.0, 14.0)
-	position.z = clampf(position.z, -74.0, 74.0)
+	# Horizontal collision: walls, buildings, cars, cows and poles stop her.
+	move_and_slide()
 
-	# Gravity returns her to the street; the ground is at a known height.
-	_vy -= GRAVITY * delta
-	position.y += _vy * delta
-	if position.y <= GROUND_Y:
-		position.y = GROUND_Y
-		_vy = 0.0
-		_grounded = true
+	# Keep the walker inside the world bounds.
+	position.x = clampf(position.x, bounds.position.x, bounds.end.x)
+	position.z = clampf(position.z, bounds.position.y, bounds.end.y)
+
+	# Vertical is manual, so the kerb and footpath are a small ramp instead of a
+	# physics step the capsule cannot climb.
+	var ground := _ground_height()
+	if _grounded:
+		position.y = ground
 	else:
-		_grounded = false
+		_vy -= GRAVITY * delta
+		position.y += _vy * delta
+		if position.y <= ground:
+			position.y = ground
+			_vy = 0.0
+			_grounded = true
 
 	# Jump buffer + coyote window.
 	_jump_buffer = maxf(_jump_buffer - delta, 0.0)
@@ -268,7 +317,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_TAB:
 				set_active((_active + 1) % maxi(_rigs.size(), 1))
 			KEY_P:
-				Game.show_perf = not Game.show_perf
+				var game := get_node_or_null("/root/Game")
+				if game != null:
+					game.show_perf = not game.show_perf
 			KEY_F:
 				fire_weapon()
 			KEY_R:

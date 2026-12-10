@@ -52,7 +52,8 @@ and project.godot sanity. Add `--strict` in CI to fail on warnings.
 | Fire | F | FIRE (hold for the SMG's full-auto) |
 | Reload | R | RELOAD |
 | Swap weapon | Q | SWAP |
-| Enter / exit car | E | E button |
+| Enter / exit car | E | E button (door opens on its hinge) |
+| Drive | W/S throttle and brake, A/D steer, Space brake, Shift handbrake | left stick (up/down throttle, left/right steer) |
 | Character swap | 1 / 2 / Tab | name buttons |
 
 Weapons are two slots: **dual pistols** and **one SMG**. Art is fc-weapons

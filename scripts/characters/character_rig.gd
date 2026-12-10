@@ -63,12 +63,17 @@ var _airborne := false
 var _air_blend := 0.0
 var _attack_p := -1.0
 var _combat := false
+var _armed := false
 var _combat_blend := 0.0
 var _kick := 0.0
 var _cur_speed := 0.0
 var _phase := 0.0
 var _t := 0.0
 var _breath := 0.0
+
+## 1.0 = hero rig (face, hair sides, belt, shoulder strip). 0.5 = crowd rig:
+## the same body and walk, about half the boxes.
+var _detail := 1.0
 
 var _chest_y := Spring.new()
 var _seat_y := Spring.new()
@@ -77,8 +82,9 @@ var _hair_z := Spring.new()
 var _hat_x := Spring.new()
 
 
-func build(d: CharacterDef) -> void:
+func build(d: CharacterDef, detail := 1.0) -> void:
 	def = d
+	_detail = detail
 	var h := d.height_m
 	var head_w := h * 0.125
 	var neck_h := h * 0.035
@@ -117,7 +123,8 @@ func build(d: CharacterDef) -> void:
 	# Slightly narrower and shallower than the raw hip measurement: at hip width
 	# the shorts read as a barrel around her rather than as shorts.
 	_box(Vector3(d.hip_m * 0.97, hip_h, d.hip_m * 0.58), Vector3(0, hip_h * 0.5, 0), d.trousers, "hips", _seat)
-	_box(Vector3(d.waist_m * 1.02, h * 0.030, d.waist_m * 0.63), Vector3(0, hip_h * 0.92, 0), Palette.DEEP_SHADOW, "belt", _seat)
+	if _detail >= 0.6:
+		_box(Vector3(d.waist_m * 1.02, h * 0.030, d.waist_m * 0.63), Vector3(0, hip_h * 0.92, 0), Palette.DEEP_SHADOW, "belt", _seat)
 
 	# A crop top leaves the midriff bare; a full top covers it.
 	var waist_colour: Color = d.skin if d.top == "crop" else d.shirt
@@ -126,7 +133,8 @@ func build(d: CharacterDef) -> void:
 		_box(Vector3(d.waist_m * 1.04, waist_h * 0.26, d.waist_m * 0.64), Vector3(0, waist_h * 0.37, 0), d.shirt, "crop_hem", _spine)
 
 	_box(Vector3(d.chest_m, chest_h, d.chest_m * 0.60), Vector3.ZERO, d.shirt, "chest", _chest)
-	_box(Vector3(d.shoulder_m, chest_h * 0.16, d.chest_m * 0.58), Vector3(0, chest_h * 0.42, 0), d.shirt.darkened(0.08), "shoulders", _chest)
+	if _detail >= 0.6:
+		_box(Vector3(d.shoulder_m, chest_h * 0.16, d.chest_m * 0.58), Vector3(0, chest_h * 0.42, 0), d.shirt.darkened(0.08), "shoulders", _chest)
 	_box(Vector3(head_w * 0.44, neck_h, head_w * 0.44), Vector3(0, chest_h * 0.5 + neck_h * 0.5, 0), d.skin, "neck", _chest)
 
 	# --- legs: hip -> knee -> ankle --------------------------------------
@@ -204,9 +212,10 @@ func _build_hair(head_w: float, d: CharacterDef) -> void:
 		_:
 			_box(Vector3(head_w * 1.06, head_w * 0.24, head_w * 1.04), Vector3(0, head_w * 0.54, 0) - o, d.hair, "hair", _hair)
 	# Side hair volume softens the head silhouette.
-	_box(Vector3(head_w * 0.14, head_w * 0.62, head_w * 0.90), Vector3(-head_w * 0.52, head_w * 0.12, 0) - o, d.hair, "hair_side_L", _hair)
-	_box(Vector3(head_w * 0.14, head_w * 0.62, head_w * 0.90), Vector3(head_w * 0.52, head_w * 0.12, 0) - o, d.hair, "hair_side_R", _hair)
-	if d.headgear == "bun":
+	if _detail >= 0.75:
+		_box(Vector3(head_w * 0.14, head_w * 0.62, head_w * 0.90), Vector3(-head_w * 0.52, head_w * 0.12, 0) - o, d.hair, "hair_side_L", _hair)
+		_box(Vector3(head_w * 0.14, head_w * 0.62, head_w * 0.90), Vector3(head_w * 0.52, head_w * 0.12, 0) - o, d.hair, "hair_side_R", _hair)
+	if d.headgear == "bun" and _detail >= 0.75:
 		# Small gold hoops catch the street light.
 		_box(Vector3(head_w * 0.05, head_w * 0.13, head_w * 0.05), Vector3(-head_w * 0.55, -head_w * 0.17, 0), d.accent, "earring_L", _head)
 		_box(Vector3(head_w * 0.05, head_w * 0.13, head_w * 0.05), Vector3(head_w * 0.55, -head_w * 0.17, 0), d.accent, "earring_R", _head)
@@ -232,6 +241,8 @@ func _foot(ankle: Node3D, d: CharacterDef, leg_h: float) -> void:
 
 
 func _face(head_w: float, head_y: float) -> void:
+	if _detail < 0.75:
+		return
 	var z := -head_w * 0.51
 	# Ears.
 	_box(Vector3(head_w * 0.12, head_w * 0.30, head_w * 0.18), Vector3(-head_w * 0.55, head_y + head_w * 0.02, 0), def.skin, "ear_L")
@@ -280,9 +291,15 @@ func set_attack(progress: float) -> void:
 	_attack_p = progress
 
 
-## Combat stance (both arms up, barrels level) while a firearm is equipped.
+## Combat stance: both arms forward, barrels level. Turned on only while the
+## player aims or fires, so the arms rest at the sides the rest of the time.
 func set_combat(value: bool) -> void:
 	_combat = value
+
+
+## A firearm is in the hand: the gun points down along the leg when not aiming.
+func set_armed(value: bool) -> void:
+	_armed = value
 
 
 ## Small arm kick on each shot, so firing reads even from behind the character.
@@ -380,21 +397,27 @@ func _process(delta: float) -> void:
 		_arms[0].rotation.z = lerp(_arms[0].rotation.z, deg_to_rad(26.0), b)
 		_arms[1].rotation.z = lerp(_arms[1].rotation.z, deg_to_rad(-26.0), b)
 
-	# Combat stance: arms up and guns level. The hand pivots counter-rotate the
-	# shoulder+elbow pitch, otherwise the barrel points at the sky.
+	# Combat stance: both arms reach forward and the barrels stay level. The
+	# shoulder and elbow pitch forward (positive X); the hand pivot cancels that
+	# pitch (-96 deg), so the gun's -Z muzzle points forward, never at the sky.
 	_combat_blend = move_toward(_combat_blend, 1.0 if _combat else 0.0, delta * 8.0)
 	if _combat_blend > 0.001 and _hands.size() >= 2:
 		var cb := _combat_blend
-		_arms[0].rotation.x = lerp(_arms[0].rotation.x, deg_to_rad(-58.0), cb)
-		_arms[0].rotation.z = lerp(_arms[0].rotation.z, deg_to_rad(20.0), cb)
-		_elbows[0].rotation.x = lerp(_elbows[0].rotation.x, deg_to_rad(-46.0), cb)
-		_hands[0].rotation.x = lerp(_hands[0].rotation.x, deg_to_rad(104.0), cb)
-		_arms[1].rotation.x = lerp(_arms[1].rotation.x, deg_to_rad(-70.0), cb)
-		_arms[1].rotation.z = lerp(_arms[1].rotation.z, deg_to_rad(-6.0), cb)
-		_elbows[1].rotation.x = lerp(_elbows[1].rotation.x, deg_to_rad(-26.0), cb)
-		_hands[1].rotation.x = lerp(_hands[1].rotation.x, deg_to_rad(96.0), cb)
+		_arms[0].rotation.x = lerp(_arms[0].rotation.x, deg_to_rad(46.0), cb)
+		_arms[0].rotation.z = lerp(_arms[0].rotation.z, deg_to_rad(-9.0), cb)
+		_elbows[0].rotation.x = lerp(_elbows[0].rotation.x, deg_to_rad(50.0), cb)
+		_hands[0].rotation.x = lerp(_hands[0].rotation.x, deg_to_rad(-96.0), cb)
+		_arms[1].rotation.x = lerp(_arms[1].rotation.x, deg_to_rad(42.0), cb)
+		_arms[1].rotation.z = lerp(_arms[1].rotation.z, deg_to_rad(9.0), cb)
+		_elbows[1].rotation.x = lerp(_elbows[1].rotation.x, deg_to_rad(54.0), cb)
+		_hands[1].rotation.x = lerp(_hands[1].rotation.x, deg_to_rad(-96.0), cb)
 		_kick = move_toward(_kick, 0.0, delta * 0.45)
 		_arms[1].rotation.x -= _kick
+	elif _armed and _hands.size() >= 2:
+		# Relaxed carry: arms hang and the gun points down beside the leg.
+		var rest := deg_to_rad(-24.0)
+		_hands[0].rotation.x = lerp(_hands[0].rotation.x, rest, 1.0 - _combat_blend)
+		_hands[1].rotation.x = lerp(_hands[1].rotation.x, rest, 1.0 - _combat_blend)
 
 	# Weapon swing overrides the right arm: wind up behind, strike through,
 	# recover. Released the moment the pack sets the progress negative.
